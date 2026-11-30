@@ -321,7 +321,7 @@
   .btn-dup-upload{font-size:13px;padding:7px 16px;border-radius:var(--radius-md);background:var(--action);color:var(--bg-primary);border:none;cursor:pointer;font-family:var(--font);}
   .btn-dup-upload:hover{background:var(--action-hover);}
   #access-banner{display:none;position:fixed;inset:0;background:var(--bg-primary);z-index:6000;flex-direction:column;align-items:center;justify-content:center;padding:32px;text-align:center;}
-  #access-screen-request,#access-screen-sent{display:flex;flex-direction:column;align-items:center;max-width:340px;width:100%;}
+  #access-screen-request,#access-screen-sent,#access-screen-blocked,#access-screen-setup{display:flex;flex-direction:column;align-items:center;max-width:340px;width:100%;}
   #access-banner i{font-size:48px;color:var(--text-tertiary);margin-bottom:16px;}
   #access-banner h2{font-size:20px;font-weight:500;margin-bottom:8px;}
   #access-banner p{font-size:14px;color:var(--text-secondary);margin-bottom:24px;max-width:320px;line-height:1.6;}
@@ -689,22 +689,35 @@
 <div id="access-banner">
   <div id="access-screen-request">
     <i class="ti ti-lock"></i>
-    <h2>Access required</h2>
-    <p>This tool is for the Mosquito Squad, Lawn Squad, and New Age Lights team. Fill in your details and request access — you'll hear back within 24 hours.</p>
-    <div class="access-form">
-      <input type="text" id="req-name" placeholder="Your name" autocomplete="name">
-      <input type="email" id="req-email" placeholder="Your Google account email" autocomplete="email">
-      <a class="btn-request" id="request-link" href="#" onclick="submitAccessRequest(event)">
-        <i class="ti ti-mail" style="font-size:16px"></i> Send access request
-      </a>
-    </div>
-    <button class="btn-already" onclick="manualSync()">I already have access — sign in</button>
+    <h2>Sign in to continue</h2>
+    <p>This tool is for the Mosquito Squad, Lawn Squad, and New Age Lights team. Sign in with the Google account that uses your @mosquitosquadplus.com email.</p>
+    <button class="btn-request" onclick="accessSignIn('select_account')">
+      <i class="ti ti-brand-google" style="font-size:16px"></i> Sign in with Google
+    </button>
+    <p style="font-size:12px;margin-top:18px;margin-bottom:0;">No Google account for your work email yet? Go to <a href="https://accounts.google.com/signup" target="_blank" rel="noopener">accounts.google.com/signup</a>, choose "Use my current email address instead," and enter your work email.</p>
+  </div>
+  <div id="access-screen-blocked" style="display:none">
+    <i class="ti ti-user-x" style="color:var(--red)"></i>
+    <h2>Work account required</h2>
+    <p>You signed in as <strong class="access-email"></strong>. This tool only works with @mosquitosquadplus.com accounts.</p>
+    <button class="btn-request" onclick="accessSignIn('select_account')">
+      <i class="ti ti-switch-horizontal" style="font-size:16px"></i> Use a different account
+    </button>
+  </div>
+  <div id="access-screen-setup" style="display:none">
+    <i class="ti ti-folder-share" style="color:var(--amber)"></i>
+    <h2>Almost there</h2>
+    <p>You're signed in as <strong class="access-email"></strong>, but the photo folder hasn't been shared with you yet. Let Emmaleigh know and she'll add you.</p>
+    <button class="btn-request" onclick="notifyAdminForFolder()">
+      <i class="ti ti-mail" style="font-size:16px"></i> Email Emmaleigh
+    </button>
+    <button class="btn-already" onclick="accessSignIn('')">I've been added, try again</button>
   </div>
   <div id="access-screen-sent" style="display:none">
     <i class="ti ti-circle-check" style="color:var(--green)"></i>
     <h2>Request sent!</h2>
-    <p>Your request has been sent to the map admin. You'll receive an email once you've been added — usually within 24 hours.</p>
-    <button class="btn-already" onclick="manualSync()">I've been approved — sign in now</button>
+    <p>Emmaleigh will share the photo folder with you, usually within a day.</p>
+    <button class="btn-already" onclick="accessSignIn('')">I've been added, try again</button>
   </div>
 </div>
 
@@ -1207,45 +1220,77 @@ window.openLightbox=function(id){
 };
 window.closeLightbox=function(){document.getElementById('lightbox').style.display='none';};
 
-function showAccessBanner(){
-  // Don't show access banner in view mode
+// ============================================================
+// ACCESS: anyone with a verified @mosquitosquadplus.com Google account
+// ============================================================
+const ALLOWED_DOMAIN='mosquitosquadplus.com';
+const ADMIN_EMAIL='eloveland@mosquitosquadplus.com';
+const GOOGLE_SCOPES='openid email https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive.readonly';
+let signedInEmail=null;
+
+function showAccessScreen(which,email){
   if(isViewMode)return;
-  document.getElementById('access-screen-request').style.display='flex';
-  document.getElementById('access-screen-sent').style.display='none';
+  ['access-screen-request','access-screen-sent','access-screen-blocked','access-screen-setup'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el)el.style.display=id===which?'flex':'none';
+  });
+  document.querySelectorAll('.access-email').forEach(el=>el.textContent=email||'');
   document.getElementById('access-banner').style.display='flex';
 }
+function showAccessBanner(){showAccessScreen('access-screen-request');}
 function hideAccessBanner(){
   document.getElementById('access-banner').style.display='none';
 }
 
-window.submitAccessRequest=function(e){
-  e.preventDefault();
-  const name=document.getElementById('req-name').value.trim();
-  const email=document.getElementById('req-email').value.trim();
-  if(!name||!email){
-    alert('Please enter your name and Google account email.');
-    return;
+// Runs after every Google sign-in. Returns true only if the person may use the map.
+async function gateUser(token){
+  let info=null;
+  try{
+    const r=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:`Bearer ${token}`}});
+    if(r.ok)info=await r.json();
+  }catch(e){}
+  const email=((info&&info.email)||'').toLowerCase();
+  const domainOk=!!info&&info.email_verified===true&&email.endsWith('@'+ALLOWED_DOMAIN);
+  if(!domainOk){
+    try{google.accounts.oauth2.revoke(token,()=>{});}catch(e){}
+    oauthToken=null;
+    setSyncState('idle');
+    showAccessScreen('access-screen-blocked',email||'a non-company account');
+    return false;
   }
-  // Build the mailto with all info + direct link to Google Cloud test users
-  const cloudLink='https://console.cloud.google.com/auth/audience?project=gbp-phoyo';
-  const driveLink='https://drive.google.com/drive/folders/';
-  const subject=encodeURIComponent('GBP Photo Map — Access Request from '+name);
+  signedInEmail=email;
+  // Right domain. Make sure the shared photo folder has been shared with them.
+  let folderOk=false;
+  try{
+    const r=await fetch(`https://www.googleapis.com/drive/v3/files/${HARDCODED_FOLDER_ID}?fields=id&supportsAllDrives=true`,{headers:{Authorization:`Bearer ${token}`}});
+    folderOk=r.ok;
+  }catch(e){}
+  if(!folderOk){
+    setSyncState('idle');
+    showAccessScreen('access-screen-setup',email);
+    return false;
+  }
+  return true;
+}
+
+window.accessSignIn=function(prompt){
+  oauthToken=null;
+  ensureAuth(()=>{setSyncState('synced');},prompt);
+};
+
+window.notifyAdminForFolder=function(){
+  const email=signedInEmail||'';
+  const folderLink='https://drive.google.com/drive/folders/'+HARDCODED_FOLDER_ID;
+  const subject=encodeURIComponent('GBP Photo Map: share the photo folder with '+email);
   const body=encodeURIComponent(
-    'New access request for the GBP Photo Inventory Map:\n\n' +
-    'Name: '+name+'\n' +
-    'Google account email: '+email+'\n\n' +
-    'TO APPROVE:\n' +
-    '1. Add their email as a test user here:\n' +
-    '   '+cloudLink+'\n\n' +
-    '2. Share the GBP Photo Inventory folder in Drive with: '+email+'\n\n' +
-    '3. Reply to this email to let them know they have access.\n'
+    'Someone with a company account signed in to the GBP Photo Map and needs the photo folder shared with them.\n\n'+
+    'Email: '+email+'\n\n'+
+    'To add them:\n'+
+    '1. Open the folder: '+folderLink+'\n'+
+    '2. Click Share, add '+email+' as an Editor, and click Send.\n'
   );
-  window.location.href='mailto:eloveland@mosquitosquadplus.com?subject='+subject+'&body='+body;
-  // Show confirmation screen
-  setTimeout(()=>{
-    document.getElementById('access-screen-request').style.display='none';
-    document.getElementById('access-screen-sent').style.display='flex';
-  },500);
+  window.location.href='mailto:'+ADMIN_EMAIL+'?subject='+subject+'&body='+body;
+  setTimeout(()=>showAccessScreen('access-screen-sent',email),500);
 };
 
 // Location-grouped marker system
@@ -1513,14 +1558,15 @@ window.removePhoto=async function(id){
 };
 
 // Auth — shared between upload and picker
-function ensureAuth(callback){
+function ensureAuth(callback,prompt){
   if(oauthToken){callback();return;}
   function doAuth(){
     const client=google.accounts.oauth2.initTokenClient({
       client_id:config.clientId,
-      scope:'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive.readonly',
-      callback:(resp)=>{
+      scope:GOOGLE_SCOPES,
+      callback:async(resp)=>{
         if(resp.error){
+          setSyncState('idle');
           if(resp.error==='access_denied'||resp.error==='interaction_required'||resp.error==='login_required'){
             showAccessBanner();
           }else{
@@ -1528,6 +1574,7 @@ function ensureAuth(callback){
           }
           return;
         }
+        if(!(await gateUser(resp.access_token)))return;
         oauthToken=resp.access_token;
         hideAccessBanner();
         // Sync from Drive on every sign-in so all devices stay current
@@ -1537,7 +1584,7 @@ function ensureAuth(callback){
         });
       }
     });
-    client.requestAccessToken({prompt:''});
+    client.requestAccessToken({prompt:prompt||''});
   }
   if(!window.google||!window.google.accounts){
     const s=document.createElement('script');
@@ -4089,7 +4136,7 @@ setInterval(()=>{
   try{
     const client=google.accounts.oauth2.initTokenClient({
       client_id:config.clientId,
-      scope:'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive.readonly',
+      scope:GOOGLE_SCOPES,
       callback:(resp)=>{
         if(resp.access_token)oauthToken=resp.access_token;
       }
@@ -4208,12 +4255,13 @@ function tryAutoSignIn(){
   try{
     const client=google.accounts.oauth2.initTokenClient({
       client_id:config.clientId,
-      scope:'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive.readonly',
-      callback:(resp)=>{
+      scope:GOOGLE_SCOPES,
+      callback:async(resp)=>{
         if(resp.error||!resp.access_token){
           if(resp.error&&resp.error!=='suppressed_by_user')showAccessBanner();
           return;
         }
+        if(!(await gateUser(resp.access_token)))return;
         oauthToken=resp.access_token;
         hideAccessBanner();
         setSyncState('syncing');
