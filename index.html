@@ -306,8 +306,9 @@
   .btn-download:hover{background:#eeede9;}
   .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#2a2a28;color:#f0efea;padding:9px 18px;border-radius:var(--radius-md);font-size:13px;z-index:9999;pointer-events:none;opacity:1;transition:opacity 0.4s;}
   .toast.fade{opacity:0;}
-  #lightbox{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:5000;align-items:center;justify-content:center;cursor:zoom-out;}
-  #lightbox img{max-width:92vw;max-height:92vh;border-radius:var(--radius-md);object-fit:contain;}
+  #lightbox{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:5000;align-items:center;justify-content:center;flex-direction:column;gap:12px;cursor:zoom-out;}
+  #lightbox img{max-width:92vw;max-height:84vh;border-radius:var(--radius-md);object-fit:contain;}
+  #lightbox-download{width:auto;min-width:240px;margin-top:0;background:#fff;color:#17301f;font-weight:600;cursor:pointer;}
   #dup-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:7000;align-items:center;justify-content:center;}
   #dup-modal{background:var(--bg-primary);border-radius:var(--radius-lg);border:0.5px solid var(--border-mid);padding:24px;width:420px;max-width:92vw;}
   #dup-modal h3{font-size:15px;font-weight:500;margin-bottom:8px;}
@@ -341,6 +342,12 @@
   body.view-mode .view-hidden{display:none!important;}
   #view-banner{display:none;padding:7px 14px;background:var(--bg-secondary);border-bottom:0.5px solid var(--border-light);font-size:12px;color:var(--text-secondary);align-items:center;gap:8px;flex-shrink:0;flex-wrap:wrap;}
   body.view-mode #view-banner{display:flex;}
+  /* Signed-in non-admins (for example the sales team) can upload and download, not curate. */
+  body.role-member .admin-only{display:none!important;}
+  body.role-member #review-panel,
+  body.role-member #cat-panel,
+  body.role-member #dup-scan-panel,
+  body.role-member #company-overlay{display:none!important;}
 
   /* House style: matches the GBP Weekly Picker */
   h1,h2,h3,#company-modal h2,#config-modal h2,#cat-panel-header h3,#dup-scan-header h3,#review-header h3,#dup-modal h3{font-family:var(--font-display);font-weight:700;letter-spacing:-0.01em;}
@@ -398,7 +405,7 @@
       <button class="filter-btn" data-brand="newage">New Age Lights</button>
       <!-- Custom company tabs injected here by JS -->
     </div>
-    <button class="icon-btn marketer-only view-hidden" onclick="showCompanyModal()" title="Manage companies" style="padding:3px 8px;font-size:11px;">
+    <button class="icon-btn marketer-only view-hidden admin-only" onclick="showCompanyModal()" title="Manage companies" style="padding:3px 8px;font-size:11px;">
       <i class="ti ti-building-plus"></i>
     </button>
     <div class="toolbar-right">
@@ -426,20 +433,20 @@
       </div>
       <span id="stats" class="marketer-only">0 unused · 0 used</span>
       <span id="last-upload" class="marketer-only"></span>
-      <button class="icon-btn marketer-only" id="review-btn" onclick="toggleReviewPanel()" style="position:relative">
+      <button class="icon-btn marketer-only admin-only" id="review-btn" onclick="toggleReviewPanel()" style="position:relative">
         <i class="ti ti-inbox"></i> Review
         <span id="review-badge" style="display:none;position:absolute;top:-5px;right:-5px;background:var(--red);color:#fff;font-size:10px;font-weight:700;min-width:16px;height:16px;border-radius:8px;align-items:center;justify-content:center;padding:0 4px;">0</span>
       </button>
 
-      <button class="icon-btn marketer-only" id="cat-panel-btn" onclick="openCatPanel()" title="Categorize uncategorized photos" style="position:relative">
+      <button class="icon-btn marketer-only admin-only" id="cat-panel-btn" onclick="openCatPanel()" title="Categorize uncategorized photos" style="position:relative">
         <i class="ti ti-tag"></i> Categorize
         <span id="uncat-badge" style="display:none;position:absolute;top:-5px;right:-5px;background:var(--amber);color:#fff;font-size:10px;font-weight:700;min-width:16px;height:16px;border-radius:8px;align-items:center;justify-content:center;padding:0 4px;"></span>
       </button>
-      <button class="icon-btn marketer-only" id="dup-scan-btn" onclick="openDupScanPanel()" style="position:relative">
+      <button class="icon-btn marketer-only admin-only" id="dup-scan-btn" onclick="openDupScanPanel()" style="position:relative">
         <i class="ti ti-copy-off"></i> Dupes
         <span id="dup-badge" style="display:none;position:absolute;top:-5px;right:-5px;background:var(--red);color:#fff;font-size:10px;font-weight:700;min-width:16px;height:16px;border-radius:8px;align-items:center;justify-content:center;padding:0 4px;">0</span>
       </button>
-      <div class="tools-dropdown marketer-only">
+      <div class="tools-dropdown marketer-only admin-only">
         <button class="icon-btn" onclick="toggleToolsMenu()" id="tools-menu-btn">
           <i class="ti ti-settings-2"></i> Tools
         </button>
@@ -652,6 +659,9 @@
 
 <div id="lightbox" onclick="closeLightbox()">
   <img id="lightbox-img" src="" alt="Full size preview">
+  <button type="button" id="lightbox-download" class="btn-download" onclick="event.stopPropagation();downloadLightboxPhoto()">
+    <i class="ti ti-download" style="font-size:13px"></i> Download full resolution
+  </button>
 </div>
 
 <!-- Latest upload banner -->
@@ -846,11 +856,93 @@ function save(){
   saveTimer=setTimeout(()=>saveToDrive(),1500);
 }
 
+// Read the shared map file. null = no file yet, false = read failed, object = current JSON.
+async function fetchDriveState(folderId){
+  try{
+    if(!driveDataFileId){
+      const cached=localStorage.getItem(DATA_FILE_KEY);
+      if(cached)driveDataFileId=cached;
+      else driveDataFileId=await findDataFile(folderId);
+      if(driveDataFileId)localStorage.setItem(DATA_FILE_KEY,driveDataFileId);
+    }
+    if(!driveDataFileId)return null;
+    const resp=await fetch(`https://www.googleapis.com/drive/v3/files/${driveDataFileId}?alt=media`,{
+      headers:{Authorization:`Bearer ${oauthToken}`}
+    });
+    if(!resp.ok)return false;
+    const data=await resp.json();
+    if(!data||typeof data!=='object')return false;
+    return data;
+  }catch(e){
+    console.error('Drive read before save failed:',e);
+    return false;
+  }
+}
+
+// Non-admin saves may only ADD uploads. Existing photos, deletedIds, and any
+// other keys in the shared file (used flags, categories, descriptions, companies)
+// stay exactly as they were on Drive.
+function mergeNonAdminPayload(local, remote){
+  if(!remote||typeof remote!=='object'||!Array.isArray(remote.photos))return null;
+  const deletedIdsOut=Array.isArray(remote.deletedIds)?remote.deletedIds.slice():[];
+  const deleted=new Set(deletedIdsOut);
+  const isDeleted=p=>!!(p&&(deleted.has(p.id)||(p.driveId&&deleted.has(p.driveId))));
+  const copy=p=>Object.assign({},p);
+  const remotePhotos=(remote.photos||[]).map(copy);
+  const remoteIds=new Set(remotePhotos.map(p=>p.id));
+  const remoteDriveIds=new Set(remotePhotos.map(p=>p.driveId).filter(Boolean));
+  const additions=(local.photos||[]).filter(p=>
+    p&&!remoteIds.has(p.id)&&!(p.driveId&&remoteDriveIds.has(p.driveId))&&!isDeleted(p)
+  ).map(copy);
+  const additionIds=new Set(additions.map(p=>p.id));
+  const additionDrive=new Set(additions.map(p=>p.driveId).filter(Boolean));
+  const pinnedAway=p=>!!(p&&(additionIds.has(p.id)||(p.driveId&&additionDrive.has(p.driveId))));
+  const remotePending=remote.pending||[];
+  const remotePendingIds=new Set(remotePending.map(p=>p.id));
+  const remotePendingDrive=new Set(remotePending.map(p=>p.driveId).filter(Boolean));
+  const localPendingAdd=(local.pending||[]).filter(p=>
+    p&&!remotePendingIds.has(p.id)&&!(p.driveId&&remotePendingDrive.has(p.driveId))&&
+    !pinnedAway(p)&&!isDeleted(p)&&!remoteIds.has(p.id)&&!(p.driveId&&remoteDriveIds.has(p.driveId))
+  ).map(copy);
+  const remoteReview=remote.techReview||[];
+  const remoteReviewIds=new Set(remoteReview.map(p=>p.id));
+  const remoteReviewDrive=new Set(remoteReview.map(p=>p.driveId).filter(Boolean));
+  const localReviewAdd=(local.techReview||[]).filter(p=>
+    p&&!remoteReviewIds.has(p.id)&&!(p.driveId&&remoteReviewDrive.has(p.driveId))&&
+    !pinnedAway(p)&&!isDeleted(p)&&!remoteIds.has(p.id)&&!(p.driveId&&remoteDriveIds.has(p.driveId))
+  ).map(copy);
+  return Object.assign({},remote,{
+    photos:remotePhotos.concat(additions),
+    pending:remotePending.filter(p=>!pinnedAway(p)).map(copy).concat(localPendingAdd),
+    techReview:remoteReview.filter(p=>!pinnedAway(p)).map(copy).concat(localReviewAdd),
+    deletedIds:deletedIdsOut
+  });
+}
+
 async function saveToDrive(){
   if(!oauthToken)return; // not signed in yet, local cache is fine
   try{
     const folderId=await getOrCreateFolder();
-    const data=JSON.stringify(getStateData());
+    let state=getStateData();
+    if(!isAdminUser()){
+      const remote=await fetchDriveState(folderId);
+      if(remote===false){
+        console.warn('Non-admin save skipped: shared map data could not be read.');
+        toast('Could not update the shared map. Click Sync and try again.');
+        return;
+      }
+      if(remote){
+        const merged=mergeNonAdminPayload(state,remote);
+        if(!merged){
+          console.warn('Non-admin save skipped: shared map data was not usable.');
+          toast('Could not update the shared map. Click Sync and try again.');
+          return;
+        }
+        state=merged;
+        (remote.deletedIds||[]).forEach(id=>deletedIds.add(id));
+      }
+    }
+    const data=JSON.stringify(state);
     const blob=new Blob([data],{type:'application/json'});
     if(driveDataFileId){
       // Update existing file
@@ -942,6 +1034,10 @@ async function loadFromDrive(backgroundSync=false){
     const data=await resp.json();
     if(!data.photos)return;
 
+    // Tombstones first, so a stale local cache cannot resurrect a photo an admin removed.
+    const driveDeletedIds = new Set(data.deletedIds||[]);
+    driveDeletedIds.forEach(id=>deletedIds.add(id));
+
     // MERGE — never overwrite, always combine
     // Drive is the base. Any local photo not in Drive gets added. 
     // For photos in both, Drive version of 'used' wins (marketer's decisions are authoritative).
@@ -950,15 +1046,20 @@ async function loadFromDrive(backgroundSync=false){
     const driveIds = new Set(drivePhotos.map(p=>p.id));
     const driveDriveFileIds = new Set(drivePhotos.map(p=>p.driveId).filter(Boolean));
 
-    // Local photos not in Drive (added since last sync) — keep them
-    const localOnly = photos.filter(p => !driveIds.has(p.id) && !driveDriveFileIds.has(p.driveId));
+    // Local photos not in Drive (added since last sync) — keep them, unless an admin deleted them
+    const localOnly = photos.filter(p =>
+      !driveIds.has(p.id) && !driveDriveFileIds.has(p.driveId) &&
+      !deletedIds.has(p.id) && !deletedIds.has(p.driveId)
+    );
     // Don't restore pending items that have already been pinned (exist in photos or localOnly)
     const allPinnedIds = new Set([...drivePhotos,...localOnly].map(p=>p.id));
     const allPinnedDriveIds = new Set([...drivePhotos,...localOnly].map(p=>p.driveId).filter(Boolean));
     const localPendingOnly = pending.filter(p =>
       !drivePending.find(dp=>dp.id===p.id) &&
       !allPinnedIds.has(p.id) &&
-      !allPinnedDriveIds.has(p.driveId)
+      !allPinnedDriveIds.has(p.driveId) &&
+      !deletedIds.has(p.id) &&
+      !deletedIds.has(p.driveId)
     );
     // Also filter Drive pending to exclude anything now pinned, in techReview, or explicitly deleted
     const allTechReviewIds = new Set(techReview.map(p=>p.id));
@@ -971,10 +1072,6 @@ async function loadFromDrive(backgroundSync=false){
       !deletedIds.has(p.id) &&
       !deletedIds.has(p.driveId)
     );
-
-    // Load deletedIds from Drive and merge with local
-    const driveDeletedIds = new Set(data.deletedIds||[]);
-    driveDeletedIds.forEach(id=>deletedIds.add(id));
 
     // Rebuild from merged set
     const driveTechReview = (data.techReview||[]).filter(p=>
@@ -993,6 +1090,8 @@ async function loadFromDrive(backgroundSync=false){
     const mergedPhotos=drivePhotos.map(dp=>{
       const local=localById.get(dp.id);
       if(!local)return dp;
+      // A sales session must not let a stale cache cover the admin's category, description, or location.
+      if(signedInEmail&&!isAdminUser())return dp;
       // Keep whichever version has category, desc, geotagged set — local wins on these
       return Object.assign({},dp,{
         category:local.category||dp.category||null,
@@ -1009,7 +1108,8 @@ async function loadFromDrive(backgroundSync=false){
     // Content Planner link: photos marked posted in the planner get marked used here
     // Skip during background auto-sync to reduce Drive API calls — runs on manual Sync only
     let plannerMarked = 0;
-    if (!backgroundSync) {
+    // Marking a photo used from the content planner is admin curation.
+    if (!backgroundSync && isAdminUser()) {
     try {
       const q = encodeURIComponent("name='content-planner-photo-uses.json' and trashed=false");
       const fr = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id)&orderBy=modifiedTime%20desc&pageSize=1`, {
@@ -1034,7 +1134,11 @@ async function loadFromDrive(backgroundSync=false){
     const driveHadDeletedItems = (data.pending||[]).length > filteredDrivePending.length ||
       (data.photos||[]).length > drivePhotos.length ||
       (data.techReview||[]).length > driveTechReview.length;
-    if(localOnly.length > 0 || localPendingOnly.length > 0 || localTechReviewOnly.length > 0 || driveHadDeletedItems || plannerMarked > 0){
+    const hasLocalAdditions=localOnly.length>0||localPendingOnly.length>0||localTechReviewOnly.length>0;
+    if(isAdminUser()){
+      if(hasLocalAdditions||driveHadDeletedItems||plannerMarked>0)await saveToDrive();
+    }else if(hasLocalAdditions){
+      // Safe merge inside saveToDrive: additions only, curated fields and deletedIds stay as on Drive.
       await saveToDrive();
     }
 
@@ -1050,8 +1154,9 @@ async function loadFromDrive(backgroundSync=false){
       const newest=[...techReview].sort((a,b)=>new Date(b.submittedAt||0)-new Date(a.submittedAt||0))[0];
       if(newest)showLatestBanner(newest);
     }
-    // Scan Pending Review folder for orphaned files (uploaded but review record missing)
-    scanPendingReviewFolder();
+    // Scan Pending Review folder for orphaned files (uploaded but review record missing).
+    // Recovery writes the shared review queue, so only an admin runs it.
+    if(isAdminUser())scanPendingReviewFolder();
     // Only auto-zoom on very first load (no saved position)
     if(photos.length>0&&!localStorage.getItem('gbp_map_position')){
       const bounds=L.latLngBounds(photos.map(p=>[p.lat,p.lng]));
@@ -1116,7 +1221,7 @@ function buildPhotoCard(p){
   html+=`<div class="popup-badges" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
     <span class="popup-brand-badge" data-id="${p.id}" style="background:${color}">${label}</span>`;
   if(p.manual)html+=`<span class="popup-source-tag">manual pin</span>`;
-  if(!isTechMode&&!isViewMode){
+  if(showCurationControls()&&!isTechMode&&!isViewMode){
     html+=`<select class="popup-brand-select" onchange="changeBrand('${p.id}',this.value)" style="font-size:11px;padding:2px 5px;border-radius:6px;border:0.5px solid rgba(0,0,0,0.2);background:#fff;color:#1a1a18;cursor:pointer;font-family:var(--font);">
       <option value="mosquito" ${p.brand==='mosquito'?'selected':''}>Mosquito Squad</option>
       <option value="lawn" ${p.brand==='lawn'?'selected':''}>Lawn Squad</option>
@@ -1137,7 +1242,7 @@ function buildPhotoCard(p){
   }
   html+=`</div>`;
   // Location edit
-  if(!isTechMode&&!isViewMode){
+  if(showCurationControls()&&!isTechMode&&!isViewMode){
     html+=`<div style="font-size:11px;color:#9b9b97;font-family:var(--font-mono);margin-bottom:4px;display:flex;align-items:center;gap:6px;">
       ${parseFloat(p.lat).toFixed(4)}, ${parseFloat(p.lng).toFixed(4)}
       <span style="font-size:10px;color:#185FA5;cursor:pointer;text-decoration:underline;font-family:var(--font)" onclick="editLocation('${p.id}')">edit location</span>
@@ -1152,25 +1257,30 @@ function buildPhotoCard(p){
       <button onclick="document.getElementById('loc-edit-${p.id}').style.display='none'" style="margin-top:4px;margin-left:4px;font-size:11px;padding:3px 8px;border-radius:6px;background:#f5f5f3;color:#6b6b67;border:0.5px solid rgba(0,0,0,0.15);cursor:pointer;font-family:var(--font);">Cancel</button>
     </div>`;
   }
-  // Description
+  // Description — editing is admin curation; everyone else just reads it
   if(p.desc){
-    html+=`<div class="popup-desc">${p.desc} <span style="font-size:10px;color:#9b9b97;cursor:pointer;text-decoration:underline" onclick="editDesc('${p.id}')">edit</span></div>`;
-  }else if(!isTechMode){
+    html+=`<div class="popup-desc">${p.desc}`;
+    if(showCurationControls())html+=` <span style="font-size:10px;color:#9b9b97;cursor:pointer;text-decoration:underline" onclick="editDesc('${p.id}')">edit</span>`;
+    html+=`</div>`;
+  }else if(!isTechMode&&showCurationControls()){
     html+=`<span class="popup-desc-empty" onclick="editDesc('${p.id}')">+ Add description</span>`;
   }
-  html+=`<div id="desc-edit-${p.id}" style="display:none">
-    <textarea class="popup-desc-edit" id="desc-input-${p.id}" rows="2" placeholder="What's in this photo?">${p.desc||''}</textarea>
-    <button class="popup-desc-save" onclick="saveDesc('${p.id}')">Save</button>
-  </div>`;
-  if(!isTechMode&&!isViewMode){
+  if(showCurationControls()){
+    html+=`<div id="desc-edit-${p.id}" style="display:none">
+      <textarea class="popup-desc-edit" id="desc-input-${p.id}" rows="2" placeholder="What's in this photo?">${p.desc||''}</textarea>
+      <button class="popup-desc-save" onclick="saveDesc('${p.id}')">Save</button>
+    </div>`;
+  }
+  if(showCurationControls()&&!isTechMode&&!isViewMode){
     if(!p.used){
       html+=`<div class="popup-actions"><button class="btn-used" onclick="markUsed('${p.id}')">Mark used</button><button class="btn-remove" onclick="removePhoto('${p.id}')">Remove</button></div>`;
     }else{
       html+=`<button class="btn-undo" onclick="undoUsed('${p.id}')">Undo — mark unused</button>`;
     }
   }
-  if(p.driveId){
-    html+=`<button class="btn-download" onclick="downloadDriveFile('${p.driveId}','${p.name}')"><i class="ti ti-download" style="font-size:13px"></i> Download full resolution</button>`;
+  if(p.driveId||(p.thumb&&p.thumb!=='video')){
+    const dlLabel=p.driveId?'Download full resolution':'Download photo';
+    html+=`<button class="btn-download" onclick="downloadPhoto('${p.id}')"><i class="ti ti-download" style="font-size:13px"></i> ${dlLabel}</button>`;
   }
   html+=`</div>`;return html;
 }
@@ -1200,6 +1310,18 @@ function buildPopup(photosAtLoc){
   html+=`</div>`;return html;
 }
 
+function findPhotoRecord(id){
+  return photos.find(x=>x.id===id)||pending.find(x=>x.id===id)||techReview.find(x=>x.id===id)||null;
+}
+let lightboxRecord=null;
+function setLightboxRecord(record){
+  lightboxRecord=record||null;
+  const btn=document.getElementById('lightbox-download');
+  if(!btn)return;
+  const can=!!(lightboxRecord&&(lightboxRecord.driveId||(lightboxRecord.thumb&&lightboxRecord.thumb!=='video')));
+  btn.style.display=can?'flex':'none';
+  if(can)btn.innerHTML=`<i class="ti ti-download" style="font-size:13px"></i> ${lightboxRecord.driveId?'Download full resolution':'Download photo'}`;
+}
 window.downloadDriveFile=function(fileId,name){
   if(!oauthToken){toast('Reconnect Drive first — click Upload to Drive or Add from Drive.');return;}
   showLoading('Downloading from Drive...');
@@ -1208,25 +1330,74 @@ window.downloadDriveFile=function(fileId,name){
   }).then(r=>{if(!r.ok)throw new Error();return r.blob();})
   .then(blob=>{
     const url=URL.createObjectURL(blob);
-    const a=document.createElement('a');a.href=url;a.download=name;a.click();
+    const a=document.createElement('a');a.href=url;a.download=name||'photo';a.click();
     setTimeout(()=>URL.revokeObjectURL(url),1000);hideLoading();
   }).catch(()=>{hideLoading();toast('Download failed — try reconnecting Drive.');});
 };
+// Full-size copy when the photo lives in Drive; otherwise the best image we have.
+// Available to every signed-in user, admin or not.
+window.downloadPhoto=function(id){
+  const p=findPhotoRecord(id);
+  if(!p){toast('Photo not found.');return;}
+  if(p.driveId){downloadDriveFile(p.driveId,p.name||'photo');return;}
+  if(p.thumb&&p.thumb!=='video'){
+    const a=document.createElement('a');
+    a.href=p.thumb;a.download=p.name||'photo';a.click();
+    return;
+  }
+  toast('No file is available to download for this photo.');
+};
+window.downloadLightboxPhoto=function(){
+  if(lightboxRecord&&lightboxRecord.id)downloadPhoto(lightboxRecord.id);
+};
 
 window.openLightbox=function(id){
-  const p=photos.find(x=>x.id===id);if(!p||!p.thumb)return;
+  const p=findPhotoRecord(id);if(!p||!p.thumb||p.thumb==='video')return;
   document.getElementById('lightbox-img').src=p.thumb;
+  setLightboxRecord(p);
   document.getElementById('lightbox').style.display='flex';
 };
-window.closeLightbox=function(){document.getElementById('lightbox').style.display='none';};
+window.closeLightbox=function(){
+  document.getElementById('lightbox').style.display='none';
+  setLightboxRecord(null);
+};
 
 // ============================================================
 // ACCESS: anyone with a verified @mosquitosquadplus.com Google account
 // ============================================================
 const ALLOWED_DOMAIN='mosquitosquadplus.com';
-const ADMIN_EMAIL='eloveland@mosquitosquadplus.com';
+// Curation access. Add another work address to this list to make that person an admin too.
+const ADMIN_EMAILS=['eloveland@mosquitosquadplus.com'];
+const ADMIN_EMAIL=ADMIN_EMAILS[0];
 const GOOGLE_SCOPES='openid email https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive.readonly';
 let signedInEmail=null;
+
+function isAdminUser(){
+  const email=(signedInEmail||'').toLowerCase();
+  if(!email)return false;
+  return ADMIN_EMAILS.some(a=>String(a||'').toLowerCase()===email);
+}
+// Keep curation controls on screen until we know the signed-in person is not an admin,
+// so the admin's toolbar looks the same before and after sign-in.
+function showCurationControls(){
+  return !signedInEmail||isAdminUser();
+}
+function applyRoleUI(){
+  const member=!!(signedInEmail&&!isAdminUser());
+  document.body.classList.toggle('role-member',member);
+  document.body.dataset.role=member?'member':(isAdminUser()?'admin':'unknown');
+}
+// Local testing only: ?simUser=email@mosquitosquadplus.com on localhost. Ignored on GitHub Pages.
+function applySimUser(){
+  const host=location.hostname;
+  if(host!=='localhost'&&host!=='127.0.0.1')return false;
+  const sim=(new URLSearchParams(location.search).get('simUser')||'').trim().toLowerCase();
+  if(!sim)return false;
+  signedInEmail=sim;
+  applyRoleUI();
+  return true;
+}
+applySimUser();
 
 function showAccessScreen(which,email){
   if(isViewMode)return;
@@ -1259,6 +1430,7 @@ async function gateUser(token){
     return false;
   }
   signedInEmail=email;
+  applyRoleUI();
   // Right domain. Make sure the shared photo folder has been shared with them.
   let folderOk=false;
   try{
@@ -1518,14 +1690,17 @@ function checkNoPhotos(){
 }
 
 window.markUsed=function(id){
+  if(!isAdminUser())return;
   const p=photos.find(x=>x.id===id);if(!p)return;
   const key=locKey(p);p.used=true;save();rebuildLocMarker(key);updateStats();map.closePopup();
 };
 window.undoUsed=function(id){
+  if(!isAdminUser())return;
   const p=photos.find(x=>x.id===id);if(!p)return;
   const key=locKey(p);p.used=false;save();rebuildLocMarker(key);updateStats();map.closePopup();
 };
 window.removePhoto=async function(id){
+  if(!isAdminUser())return;
   const idx=photos.findIndex(x=>x.id===id);if(idx===-1)return;
   const p=photos[idx];
   if(!confirm('Remove this photo? It will also be deleted from Google Drive.'))return;
@@ -2060,6 +2235,7 @@ function exportCSV(){
 }
 
 document.getElementById('csv-input').addEventListener('change',function(e){
+  if(!isAdminUser()){this.value='';return;}
   const file=e.target.files[0];if(!file)return;
   const reader=new FileReader();
   reader.onload=function(ev){
@@ -2208,7 +2384,7 @@ function renderPendingPanel(){
         ${companies.map(co=>`<option value="${co.id}" ${p.brand===co.id?'selected':''}>${co.name}</option>`).join('')}
       </select>
       <button class="pin-btn" id="pinbtn-${p.id}" disabled onclick="pinPending('${p.id}')">Pin it</button>
-      <button class="pin-btn" style="background:var(--red);padding:5px 8px;" onclick="deletePending('${p.id}')" title="Delete from Drive and remove"><i class="ti ti-trash" style="font-size:13px"></i></button>`;
+      ${showCurationControls()?`<button class="pin-btn admin-only" style="background:var(--red);padding:5px 8px;" onclick="deletePending('${p.id}')" title="Delete from Drive and remove"><i class="ti ti-trash" style="font-size:13px"></i></button>`:''}`;
     body.appendChild(row);
 
     // Trigger AI analysis if photo has a thumb
@@ -2456,6 +2632,7 @@ function pinPendingWith(id,coords,brand){
 window.pinPending=function(id){const g=window[`_coords_${id}`];if(!g)return;const{coords,brand}=g();if(!coords)return;pinPendingWith(id,coords,brand);};
 
 window.deletePending=async function(id){
+  if(!isAdminUser())return;
   const idx=pending.findIndex(x=>x.id===id);if(idx===-1)return;
   const p=pending[idx];
   if(!confirm('Remove this photo? It will be deleted from Drive too.'))return;
@@ -2513,10 +2690,12 @@ document.addEventListener('keydown',(e)=>{if(e.key==='Escape')closeLightbox();})
 
 // Description editing
 window.editDesc=function(id){
+  if(!isAdminUser())return;
   const wrap=document.getElementById(`desc-edit-${id}`);
   if(wrap)wrap.style.display=wrap.style.display==='none'?'block':'none';
 };
 window.changeCategory=function(id,newCat){
+  if(!isAdminUser())return;
   const p=photos.find(x=>x.id===id);if(!p)return;
   p.category=newCat||null;
   try{localStorage.setItem(STORAGE_KEY,JSON.stringify(photos.map(ph=>({
@@ -2530,6 +2709,7 @@ window.changeCategory=function(id,newCat){
 };
 
 window.changeBrand=function(id,newBrand){
+  if(!isAdminUser())return;
   const p=photos.find(x=>x.id===id);if(!p)return;
   p.brand=newBrand;
   save();
@@ -2548,6 +2728,7 @@ window.changeBrand=function(id,newBrand){
 };
 
 window.editLocation=function(id){
+  if(!isAdminUser())return;
   const wrap=document.getElementById(`loc-edit-${id}`);
   if(!wrap)return;
   const isOpen=wrap.style.display!=='none';
@@ -2594,6 +2775,7 @@ window.editLocation=function(id){
 };
 
 window.saveLocation=async function(id){
+  if(!isAdminUser())return;
   const p=photos.find(x=>x.id===id);if(!p)return;
   const coords=window[`_locCoords_${id}`];
   if(!coords){toast('Please select an address from the suggestions.');return;}
@@ -2624,6 +2806,7 @@ window.saveLocation=async function(id){
 };
 
 window.saveDesc=function(id){
+  if(!isAdminUser())return;
   const p=photos.find(x=>x.id===id);if(!p)return;
   const input=document.getElementById(`desc-input-${id}`);
   if(!input)return;
@@ -2985,6 +3168,7 @@ async function scanPendingReviewFolder(){
 
 // Sort existing Drive photos into market subfolders
 async function sortExistingPhotos(){
+  if(!isAdminUser())return;
   if(!oauthToken){toast('Sign in first — click Sync.');return;}
   const btn=document.getElementById('sort-btn');
   if(btn){btn.style.opacity='0.5';btn.style.pointerEvents='none';}
@@ -3018,6 +3202,7 @@ async function sortExistingPhotos(){
 
 // Geotag all existing pinned photos that have coordinates
 async function geotagAllPhotos(){
+  if(!isAdminUser())return;
   if(!oauthToken){toast('Sign in first — click Sync.');return;}
   const toTag=photos.filter(p=>p.driveId&&p.lat&&p.lng);
   if(!toTag.length){toast('No photos with coordinates to geotag.');return;}
@@ -3054,6 +3239,7 @@ function updateReviewBadge(){
 }
 
 function toggleReviewPanel(){
+  if(!isAdminUser())return;
   const panel=document.getElementById('review-panel');
   if(!panel)return;
   const isOpen=panel.classList.contains('open');
@@ -3131,10 +3317,13 @@ function renderReviewPanel(){
 
 window.openLightboxUrl=function(src){
   document.getElementById('lightbox-img').src=src;
+  const p=photos.find(x=>x.thumb===src)||pending.find(x=>x.thumb===src)||techReview.find(x=>x.thumb===src)||null;
+  setLightboxRecord(p);
   document.getElementById('lightbox').style.display='flex';
 };
 
 window.acceptReview=async function(id){
+  if(!isAdminUser())return;
   const idx=techReview.findIndex(p=>p.id===id);if(idx===-1)return;
   const p=techReview[idx];
   // Capture note if typed
@@ -3180,6 +3369,7 @@ window.acceptReview=async function(id){
 };
 
 window.denyReview=async function(id){
+  if(!isAdminUser())return;
   const idx=techReview.findIndex(p=>p.id===id);if(idx===-1)return;
   const p=techReview[idx];
   const btn=document.querySelector(`#review-card-${id} .btn-review-deny`);
@@ -3306,6 +3496,7 @@ async function geotagDriveFile(driveId,lat,lng,filename){
 }
 
 async function geotagAllPhotos(){
+  if(!isAdminUser())return;
   if(!oauthToken){toast('Sign in first — click Sync.');return;}
   // Only tag photos that haven't been geotagged yet
   const toTag=photos.filter(p=>p.driveId&&p.lat&&p.lng&&!p.geotagged);
@@ -3332,6 +3523,7 @@ async function geotagAllPhotos(){
 }
 
 async function sortExistingPhotos(){
+  if(!isAdminUser())return;
   if(!oauthToken){toast('Sign in first — click Sync.');return;}
   const btn=document.getElementById('sort-btn');
   if(btn){btn.style.opacity='0.5';btn.style.pointerEvents='none';}
@@ -3356,6 +3548,7 @@ async function sortExistingPhotos(){
 
 // Duplicate scanner
 function openDupScanPanel(){
+  if(!isAdminUser())return;
   document.getElementById('dup-scan-panel').classList.add('open');
   runDupScan();
 }
@@ -3441,6 +3634,7 @@ function runDupScan(){
 }
 
 window.keepPhoto=async function(keepId,removeId,pairId){
+  if(!isAdminUser())return;
   const toRemove=photos.find(p=>p.id===removeId);
   if(!toRemove)return;
   if(!confirm('Remove "'+toRemove.name+'" from the map and Drive?'))return;
@@ -3484,6 +3678,7 @@ window.skipDupPair=function(pairId){
 
 // Generate perceptual hashes for all photos that don't have one yet
 async function hashAllPhotos(){
+  if(!isAdminUser())return;
   if(!oauthToken){toast('Sign in first — click Sync.');return;}
   const toHash=photos.filter(p=>p.driveId&&!p.hash);
   if(!toHash.length){toast('All photos already have hash data!');return;}
@@ -3598,6 +3793,7 @@ function renderCompanyTabs(){
 }
 
 function showCompanyModal(){
+  if(!isAdminUser())return;
   renderCompanyList();
   renderColorPicker();
   document.getElementById('company-overlay').style.display = 'flex';
@@ -3649,6 +3845,7 @@ function renderColorPicker(){
 }
 
 window.addCompany = function(){
+  if(!isAdminUser())return;
   const name = document.getElementById('new-company-name').value.trim();
   if(!name){ alert('Please enter a company name.'); return; }
   const id = 'company_' + Date.now();
@@ -3667,6 +3864,7 @@ window.addCompany = function(){
 };
 
 window.deleteCompany = function(id){
+  if(!isAdminUser())return;
   const co = companies.find(c => c.id === id);
   if(!co) return;
   const count = photos.filter(p => p.brand === id).length;
@@ -3686,6 +3884,7 @@ const _origGetStateData = getStateData;
 
 // Tools dropdown
 function toggleToolsMenu(){
+  if(!isAdminUser())return;
   const menu=document.getElementById('tools-menu');
   const btn=document.getElementById('tools-menu-btn');
   if(!menu||!btn)return;
@@ -3754,6 +3953,7 @@ function toggleMarketStats(){
 
 // Backfill Drive creation dates for all photos missing a timestamp
 async function backfillDates(){
+  if(!isAdminUser())return;
   if(!oauthToken){toast('Sign in first — click Sync.');return;}
   const toFetch=photos.filter(p=>p.driveId&&!p.acceptedAt&&!p.pinnedAt&&!p.submittedAt);
   if(!toFetch.length){
@@ -3806,6 +4006,7 @@ async function backfillDates(){
 
 // Apply brand to all items in review queue
 window.applyBulkReviewBrand=function(){
+  if(!isAdminUser())return;
   const sel=document.getElementById('review-bulk-brand');
   const brand=sel?sel.value:'';
   if(!brand){toast('Please select a brand first.');return;}
@@ -3832,6 +4033,7 @@ function updateUncatBadge(){
 }
 
 function openCatPanel(){
+  if(!isAdminUser())return;
   document.getElementById('cat-panel').classList.add('open');
   // Pause auto-sync while categorizing so it doesn't interrupt
   if(autoSyncInterval){clearInterval(autoSyncInterval);autoSyncInterval=null;}
@@ -3913,6 +4115,7 @@ function renderCatPanel(){
 }
 
 window.setCatFromPanel=function(id,cat){
+  if(!isAdminUser())return;
   const p=photos.find(x=>x.id===id);
   if(!p)return;
   p.category=cat;
@@ -4035,32 +4238,34 @@ function openNearbyPanel(lat,lng,radiusMeters){
     // Brand dropdown + action buttons
     const right=document.createElement('div');
     right.style.cssText='display:flex;flex-direction:column;gap:4px;flex-shrink:0;align-items:flex-end;';
-    // Brand dropdown
-    const sel=document.createElement('select');
-    sel.style.cssText='font-size:11px;padding:3px 5px;border-radius:5px;border:0.5px solid var(--border-mid);background:var(--bg-primary);color:var(--text-primary);font-family:var(--font);cursor:pointer;max-width:120px;';
-    [['mosquito','Mosquito Squad'],['lawn','Lawn Squad'],['newage','New Age Lights']].forEach(function(b){
-      const opt=document.createElement('option');
-      opt.value=b[0];opt.textContent=b[1];
-      if(p.brand===b[0])opt.selected=true;
-      sel.appendChild(opt);
-    });
-    companies.forEach(function(co){
-      const opt=document.createElement('option');
-      opt.value=co.id;opt.textContent=co.name;
-      if(p.brand===co.id)opt.selected=true;
-      sel.appendChild(opt);
-    });
-    sel.onchange=function(){
-      const oldKey=locKey(p);
-      p.brand=sel.value;
-      save();if(oauthToken)saveToDrive();
-      // Update pin on map silently — don't close panel
-      setTimeout(()=>rebuildAllMarkersWithProximity(),100);
-      // Update badge in panel immediately
-      badge.style.background=brandColors[p.brand]||'#444';
-      badge.textContent=brandLabels[p.brand]||p.brand;
-    };
-    right.appendChild(sel);
+    // Brand dropdown — reassigning a photo is admin curation
+    if(showCurationControls()){
+      const sel=document.createElement('select');
+      sel.style.cssText='font-size:11px;padding:3px 5px;border-radius:5px;border:0.5px solid var(--border-mid);background:var(--bg-primary);color:var(--text-primary);font-family:var(--font);cursor:pointer;max-width:120px;';
+      [['mosquito','Mosquito Squad'],['lawn','Lawn Squad'],['newage','New Age Lights']].forEach(function(b){
+        const opt=document.createElement('option');
+        opt.value=b[0];opt.textContent=b[1];
+        if(p.brand===b[0])opt.selected=true;
+        sel.appendChild(opt);
+      });
+      companies.forEach(function(co){
+        const opt=document.createElement('option');
+        opt.value=co.id;opt.textContent=co.name;
+        if(p.brand===co.id)opt.selected=true;
+        sel.appendChild(opt);
+      });
+      sel.onchange=function(){
+        if(!isAdminUser())return;
+        p.brand=sel.value;
+        save();if(oauthToken)saveToDrive();
+        // Update pin on map silently — don't close panel
+        setTimeout(()=>rebuildAllMarkersWithProximity(),100);
+        // Update badge in panel immediately
+        badge.style.background=brandColors[p.brand]||'#444';
+        badge.textContent=brandLabels[p.brand]||p.brand;
+      };
+      right.appendChild(sel);
+    }
     // Action buttons row
     const btnRow=document.createElement('div');
     btnRow.style.cssText='display:flex;gap:4px;';
@@ -4074,23 +4279,21 @@ function openNearbyPanel(lat,lng,radiusMeters){
       map.setView([p.lat,p.lng],17,{animate:false});
     };
     btnRow.appendChild(openBtn);
-    // Download
-    if(p.driveId){
+    // Download — every signed-in user, including the sales team
+    if(p.driveId||(p.thumb&&p.thumb!=='video')){
       const dl=document.createElement('button');
       dl.className='nearby-item-btn';dl.style.background='#185FA5';dl.textContent='↓';dl.title='Download';
       dl.onclick=function(ev){ev.stopPropagation();downloadPhoto(p.id);};
       btnRow.appendChild(dl);
     }
     // Mark used
-    if(!p.used){
+    if(!p.used&&showCurationControls()){
       const mu=document.createElement('button');
       mu.className='nearby-item-btn';mu.style.background='#3B6D11';mu.textContent='✓';mu.title='Mark used';
       mu.onclick=function(ev){
         ev.stopPropagation();
-        const key=locKey(p);
-        p.used=true;
-        save();if(oauthToken)saveToDrive();
-        setTimeout(()=>rebuildAllMarkersWithProximity(),100);
+        if(!isAdminUser())return;
+        markUsed(p.id);
         mu.style.opacity='0.4';mu.disabled=true;
         mu.textContent='Used';
       };
@@ -4119,6 +4322,7 @@ if(isTechMode){
 }
 // Auto sign-in silently on page load so Drive syncs without user action
 window.addEventListener('load',()=>{
+  if(applySimUser())return;
   // Always load Google Identity Services for silent token refresh
   if(window.google&&window.google.accounts){
     tryAutoSignIn();
@@ -4246,6 +4450,7 @@ function silentViewSignIn(){}
 function viewSignIn(){loadPublicDriveData();}
 
 function tryAutoSignIn(){
+  if(applySimUser())return;
   if(isViewMode){
     // Show cached data instantly, then load full dataset from Drive
     updateStats();checkNoPhotos();
