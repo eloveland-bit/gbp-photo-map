@@ -700,7 +700,7 @@
   <div id="access-screen-request">
     <i class="ti ti-lock"></i>
     <h2>Sign in to continue</h2>
-    <p>This tool is for the Mosquito Squad, Lawn Squad, and New Age Lights team. Sign in with the Google account that uses your @mosquitosquadplus.com email.</p>
+    <p>This tool is for the Mosquito Squad, Lawn Squad, and New Age Lights team. Sign in with a Google account using your @mosquitosquadplus.com or @newagelights.com work email.</p>
     <button class="btn-request" onclick="accessSignIn('select_account')">
       <i class="ti ti-brand-google" style="font-size:16px"></i> Sign in with Google
     </button>
@@ -709,7 +709,7 @@
   <div id="access-screen-blocked" style="display:none">
     <i class="ti ti-user-x" style="color:var(--red)"></i>
     <h2>Work account required</h2>
-    <p>You signed in as <strong class="access-email"></strong>. This tool only works with @mosquitosquadplus.com accounts.</p>
+    <p>You signed in as <strong class="access-email"></strong>. This tool only works with a Google account using your @mosquitosquadplus.com or @newagelights.com work email.</p>
     <button class="btn-request" onclick="accessSignIn('select_account')">
       <i class="ti ti-switch-horizontal" style="font-size:16px"></i> Use a different account
     </button>
@@ -1363,11 +1363,11 @@ window.closeLightbox=function(){
 };
 
 // ============================================================
-// ACCESS: anyone with a verified @mosquitosquadplus.com Google account
+// ACCESS: anyone with a verified @mosquitosquadplus.com or @newagelights.com Google account
 // ============================================================
-const ALLOWED_DOMAIN='mosquitosquadplus.com';
+const ALLOWED_DOMAINS=['mosquitosquadplus.com','newagelights.com'];
 // Curation access. Add another work address to this list to make that person an admin too.
-const ADMIN_EMAILS=['eloveland@mosquitosquadplus.com'];
+const ADMIN_EMAILS=['eloveland@mosquitosquadplus.com','brandon@newagelights.com','brobertson@newagelights.com'];
 const ADMIN_EMAIL=ADMIN_EMAILS[0];
 const GOOGLE_SCOPES='openid email https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive.readonly';
 let signedInEmail=null;
@@ -1387,12 +1387,12 @@ function applyRoleUI(){
   document.body.classList.toggle('role-member',member);
   document.body.dataset.role=member?'member':(isAdminUser()?'admin':'unknown');
 }
-// Local testing only: ?simUser=email@mosquitosquadplus.com on localhost. Ignored on GitHub Pages.
+// Local testing only: ?simUser=email@mosquitosquadplus.com or ?simUser=email@newagelights.com on localhost. Ignored on GitHub Pages.
 function applySimUser(){
   const host=location.hostname;
   if(host!=='localhost'&&host!=='127.0.0.1')return false;
   const sim=(new URLSearchParams(location.search).get('simUser')||'').trim().toLowerCase();
-  if(!sim)return false;
+  if(!sim||!ALLOWED_DOMAINS.some(d=>sim.endsWith('@'+String(d).toLowerCase())))return false;
   signedInEmail=sim;
   applyRoleUI();
   return true;
@@ -1421,7 +1421,7 @@ async function gateUser(token){
     if(r.ok)info=await r.json();
   }catch(e){}
   const email=((info&&info.email)||'').toLowerCase();
-  const domainOk=!!info&&info.email_verified===true&&email.endsWith('@'+ALLOWED_DOMAIN);
+  const domainOk=!!info&&info.email_verified===true&&ALLOWED_DOMAINS.some(d=>email.endsWith('@'+String(d).toLowerCase()));
   if(!domainOk){
     try{google.accounts.oauth2.revoke(token,()=>{});}catch(e){}
     oauthToken=null;
