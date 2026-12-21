@@ -53,6 +53,10 @@
   .filter-btn[data-brand="mosquito"].active{background:var(--blue);}
   .filter-btn[data-brand="lawn"].active{background:var(--green);}
   .filter-btn[data-brand="newage"].active{background:var(--amber);}
+  .filter-btn[data-cat-brand="all"].active{background:var(--action);color:#fff;}
+  .filter-btn[data-cat-brand="mosquito"].active{background:var(--blue);color:#fff;}
+  .filter-btn[data-cat-brand="lawn"].active{background:var(--green);color:#fff;}
+  .filter-btn[data-cat-brand="newage"].active{background:var(--amber);color:#fff;}
   /* Company modal */
   #company-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:3000;align-items:center;justify-content:center;}
   #company-modal{background:var(--bg-primary);border-radius:var(--radius-lg);border:0.5px solid var(--border-mid);padding:24px;width:420px;max-width:92vw;}
@@ -222,25 +226,35 @@
   #latest-banner-close{background:none;border:none;cursor:pointer;color:var(--text-tertiary);font-size:16px;padding:4px;flex-shrink:0;}
   #latest-banner-close:hover{color:var(--text-primary);}
   /* Categorize panel */
-  #cat-panel{position:fixed;top:0;right:-440px;width:420px;height:100vh;background:var(--bg-primary);border-left:0.5px solid var(--border-mid);z-index:1000;transition:right 0.3s ease;display:flex;flex-direction:column;box-shadow:-4px 0 20px rgba(0,0,0,0.1);}
+  #cat-panel{position:fixed;top:0;right:calc(-1 * min(440px, 100vw));width:min(440px, 100vw);height:100vh;background:var(--bg-primary);border-left:0.5px solid var(--border-mid);z-index:1600;transition:right 0.3s ease;display:flex;flex-direction:column;box-shadow:-4px 0 20px rgba(0,0,0,0.1);}
   #cat-panel.open{right:0;}
   #cat-panel-header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:0.5px solid var(--border-light);flex-shrink:0;}
   #cat-panel-header h3{font-size:15px;font-weight:500;}
   #cat-panel-close{background:none;border:none;cursor:pointer;color:var(--text-secondary);font-size:18px;padding:4px;}
+  #cat-toolbar{padding:10px 14px;background:var(--bg-secondary);border-bottom:0.5px solid var(--border-light);display:flex;flex-direction:column;gap:8px;flex-shrink:0;}
+  #cat-brand-filters{display:flex;flex-wrap:wrap;gap:6px;}
+  #cat-bulk-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+  #cat-bulk-bar label{font-size:12px;color:var(--text-secondary);display:flex;align-items:center;gap:5px;white-space:nowrap;}
+  #cat-bulk-category{font-size:12px;padding:4px 8px;border-radius:var(--radius-md);border:0.5px solid var(--border-mid);background:var(--bg-primary);color:var(--text-primary);font-family:var(--font);flex:1;min-width:120px;}
+  #cat-bulk-apply{font-size:12px;padding:4px 12px;border-radius:var(--radius-md);background:var(--action);color:var(--bg-primary);border:none;cursor:pointer;font-family:var(--font);white-space:nowrap;}
+  #cat-bulk-apply:hover{background:var(--action-hover);}
   #cat-panel-body{flex:1;overflow-y:auto;padding:16px;}
   #cat-progress-bar{height:3px;background:var(--border-light);flex-shrink:0;}
   #cat-progress-fill{height:100%;background:var(--action);transition:width 0.3s;}
   .cat-item{background:var(--bg-secondary);border-radius:var(--radius-md);overflow:hidden;margin-bottom:12px;border:0.5px solid var(--border-light);}
+  .cat-item.skipped{opacity:0.72;border-style:dashed;}
   .cat-item img{width:100%;height:180px;object-fit:cover;display:block;cursor:zoom-in;}
   .cat-item-body{padding:10px 12px;}
   .cat-item-name{font-size:12px;color:var(--text-tertiary);margin-bottom:3px;word-break:break-all;}
   .cat-item-location{font-size:12px;color:var(--text-secondary);margin-bottom:8px;}
   .cat-item-desc{font-size:12px;color:var(--text-secondary);font-style:italic;margin-bottom:8px;}
+  .cat-item-select{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-secondary);margin-bottom:8px;}
   .cat-btn-row{display:flex;gap:6px;flex-wrap:wrap;}
   .cat-quick-btn{font-size:12px;padding:5px 10px;border-radius:var(--radius-md);border:0.5px solid var(--border-mid);background:var(--bg-primary);color:var(--text-primary);cursor:pointer;font-family:var(--font);transition:all 0.15s;}
   .cat-quick-btn:hover{background:var(--action);color:var(--bg-primary);border-color:transparent;}
   .cat-quick-btn.selected{background:var(--ok);color:#fff;border-color:transparent;}
   .cat-skip-btn{font-size:11px;padding:4px 10px;border-radius:var(--radius-md);border:0.5px solid var(--border-mid);background:var(--bg-primary);color:var(--text-tertiary);cursor:pointer;font-family:var(--font);}
+  .cat-skipped-label{font-size:11px;color:var(--text-tertiary);margin:4px 0 10px;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;}
   /* Duplicate scanner panel */
   #dup-scan-panel{position:fixed;top:0;right:-440px;width:420px;height:100vh;background:var(--bg-primary);border-left:0.5px solid var(--border-mid);z-index:1000;transition:right 0.3s ease;display:flex;flex-direction:column;box-shadow:-4px 0 20px rgba(0,0,0,0.1);}
   #dup-scan-panel.open{right:0;}
@@ -263,7 +277,7 @@
   .btn-dup-keep:hover{background:var(--ok-hover);}
   .btn-dup-skip-pair{width:100%;font-size:11px;padding:4px;border-radius:6px;background:var(--bg-primary);color:var(--text-secondary);border:0.5px solid var(--border-mid);cursor:pointer;font-family:var(--font);margin-top:8px;}
   /* Review panel */
-  #review-panel{position:fixed;top:0;right:-400px;width:380px;height:100vh;background:var(--bg-primary);border-left:0.5px solid var(--border-mid);z-index:1000;transition:right 0.3s ease;display:flex;flex-direction:column;box-shadow:-4px 0 20px rgba(0,0,0,0.1);}
+  #review-panel{position:fixed;top:0;right:calc(-1 * min(420px, 100vw));width:min(420px, 100vw);height:100vh;background:var(--bg-primary);border-left:0.5px solid var(--border-mid);z-index:1600;transition:right 0.3s ease;display:flex;flex-direction:column;box-shadow:-4px 0 20px rgba(0,0,0,0.1);}
   #review-panel.open{right:0;}
   #review-header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:0.5px solid var(--border-light);flex-shrink:0;}
   #review-bulk-bar{padding:8px 14px;background:var(--bg-secondary);border-bottom:0.5px solid var(--border-light);display:flex;align-items:center;gap:8px;font-size:12px;flex-shrink:0;}
@@ -284,6 +298,10 @@
   .review-card-location{font-size:13px;color:var(--text-primary);margin-bottom:4px;}
   .review-card-desc{font-size:12px;color:var(--text-secondary);font-style:italic;margin-bottom:10px;}
   .review-card-gps{font-size:11px;color:var(--text-tertiary);font-family:var(--font-mono);margin-bottom:10px;}
+  .review-card-controls{display:flex;flex-direction:column;gap:6px;margin-bottom:10px;}
+  .review-card-controls label{font-size:11px;color:var(--text-secondary);}
+  .review-card-controls select,.review-card-controls input{width:100%;font-size:12px;padding:6px 8px;border-radius:var(--radius-md);border:0.5px solid var(--border-mid);background:var(--bg-primary);color:var(--text-primary);font-family:var(--font);}
+  .review-dup-warning{font-size:11px;background:#FFF3CD;color:#856404;border:0.5px solid #FFECB5;border-radius:6px;padding:6px 8px;margin-bottom:8px;line-height:1.4;}
   .review-card-actions{display:flex;gap:8px;}
   .btn-review-accept{flex:1;padding:8px;border-radius:var(--radius-md);background:var(--ok);color:#fff;border:none;cursor:pointer;font-size:13px;font-weight:500;font-family:var(--font);}
   .btn-review-accept:hover{background:var(--ok-hover);}
@@ -599,6 +617,29 @@
     <button id="cat-panel-close" onclick="closeCatPanel()"><i class="ti ti-x"></i></button>
   </div>
   <div id="cat-progress-bar"><div id="cat-progress-fill" style="width:0%"></div></div>
+  <div id="cat-toolbar">
+    <div id="cat-brand-filters">
+      <button class="filter-btn active" data-cat-brand="all" onclick="setCatBrandFilter('all')">All</button>
+      <button class="filter-btn" data-cat-brand="mosquito" onclick="setCatBrandFilter('mosquito')">Mosquito Squad</button>
+      <button class="filter-btn" data-cat-brand="lawn" onclick="setCatBrandFilter('lawn')">Lawn Squad</button>
+      <button class="filter-btn" data-cat-brand="newage" onclick="setCatBrandFilter('newage')">New Age Lights</button>
+    </div>
+    <div id="cat-bulk-bar">
+      <label><input type="checkbox" id="cat-select-all" onchange="toggleCatSelectAll(this.checked)"> Select visible</label>
+      <select id="cat-bulk-category">
+        <option value="">Batch category…</option>
+        <option value="truck">Truck</option>
+        <option value="insect">Insect</option>
+        <option value="technician">Technician</option>
+        <option value="misc">Misc</option>
+        <option value="equipment">Equipment/Gear</option>
+        <option value="risk">Risk Assessment</option>
+        <option value="treatment">Finished Treatment</option>
+        <option value="commercial">Commercial</option>
+      </select>
+      <button id="cat-bulk-apply" onclick="applyBulkCategory()">Assign selected</button>
+    </div>
+  </div>
   <div id="cat-panel-body"></div>
 </div>
 
@@ -763,6 +804,12 @@ let activeBrand='all',activeCategory='all',showUsed=false,panelOpen=true;
 let pickerApiLoaded=false,oauthToken=null,driveFolderId=null,driveDataFileId=null,pendingReviewFolderId=null,deniedFolderId=null,saveTimer=null;
 let techReview=[];
 let deletedIds=new Set();
+let lastDriveModifiedTime=null;
+let pendingReviewScanPromise=null;
+let catBrandFilter='all';
+let skippedCatIds=new Set();
+let selectedCatIds=new Set();
+const VALID_CATEGORIES=['truck','insect','technician','misc','equipment','risk','treatment','commercial'];
 let suggestTimers={};
 let config={clientId:'788046954081-1ojin1jscuit4vujd76qcinm3hjsgiq4.apps.googleusercontent.com',domain:'eloveland-bit.github.io'};
 const isTechMode=new URLSearchParams(window.location.search).has('upload');
@@ -793,10 +840,10 @@ function showConfig(){
 function hideConfig(){document.getElementById('config-overlay').style.display='none';}
 function updateSetupBanner(){}
 
-function toast(msg){
+function toast(msg,ms){
   const el=document.createElement('div');el.className='toast';el.textContent=msg;
   document.body.appendChild(el);
-  setTimeout(()=>{el.classList.add('fade');setTimeout(()=>el.remove(),400);},2800);
+  setTimeout(()=>{el.classList.add('fade');setTimeout(()=>el.remove(),400);},ms||2800);
 }
 let _uploadCancelled=false;
 function showLoading(msg,progress,showCancel=false){
@@ -823,9 +870,9 @@ function hideLoading(){
 // Serialize current state
 function getStateData(){
   return {
-    photos: photos.map(p=>({id:p.id,name:p.name,lat:p.lat,lng:p.lng,brand:p.brand,used:p.used,thumb:p.thumb,hash:p.hash||null,desc:p.desc||null,manual:p.manual||false,driveId:p.driveId||null,acceptedAt:p.acceptedAt||null,pinnedAt:p.pinnedAt||null,geotagged:p.geotagged||false,category:p.category||null})),
-    pending: pending.map(p=>({id:p.id,name:p.name,brand:p.brand,thumb:p.thumb,driveId:p.driveId||null})),
-    techReview: techReview.map(p=>({id:p.id,name:p.name,brand:p.brand,thumb:p.thumb,hash:p.hash||null,desc:p.desc||null,driveId:p.driveId||null,locationHint:p.locationHint||null,coords:p.coords||null,submittedBy:p.submittedBy||null,submittedAt:p.submittedAt||null})),
+    photos: photos.map(p=>({id:p.id,name:p.name,lat:p.lat,lng:p.lng,brand:p.brand,used:p.used,thumb:p.thumb,hash:p.hash||null,desc:p.desc||null,manual:p.manual||false,driveId:p.driveId||null,acceptedAt:p.acceptedAt||null,pinnedAt:p.pinnedAt||null,geotagged:p.geotagged||false,category:p.category||null,market:p.market||null,locationHint:p.locationHint||null})),
+    pending: pending.map(p=>({id:p.id,name:p.name,brand:p.brand,thumb:p.thumb,driveId:p.driveId||null,hash:p.hash||null,desc:p.desc||null,locationHint:p.locationHint||null,market:p.market||null})),
+    techReview: techReview.map(p=>({id:p.id,name:p.name,brand:p.brand,thumb:p.thumb,hash:p.hash||null,desc:p.desc||null,driveId:p.driveId||null,locationHint:p.locationHint||null,coords:p.coords||null,market:p.market||null,submittedBy:p.submittedBy||null,submittedAt:p.submittedAt||null,nearDuplicateOf:p.nearDuplicateOf||null,nearDuplicateName:p.nearDuplicateName||null})),
     deletedIds: Array.from(deletedIds)
   };
 }
@@ -847,13 +894,14 @@ function save(){
     localStorage.setItem(STORAGE_KEY,JSON.stringify(stripThumbsForCache(d.photos)));
     localStorage.setItem(PENDING_KEY,JSON.stringify(stripThumbsForCache(d.pending)));
     localStorage.setItem('gbp_tech_review',JSON.stringify(stripThumbsForCache(d.techReview)));
+    localStorage.setItem('gbp_deleted_ids',JSON.stringify(d.deletedIds));
   }catch(e){
     // If still too large, just skip local cache — Drive is source of truth
     console.warn('localStorage save failed (quota?):',e);
   }
-  // Debounce Drive save
+  // Debounce Drive save so rapid categorize/review clicks batch into one upload
   clearTimeout(saveTimer);
-  saveTimer=setTimeout(()=>saveToDrive(),1500);
+  saveTimer=setTimeout(()=>saveToDrive(),1800);
 }
 
 // Read the shared map file. null = no file yet, false = read failed, object = current JSON.
@@ -919,8 +967,187 @@ function mergeNonAdminPayload(local, remote){
   });
 }
 
-async function saveToDrive(){
-  if(!oauthToken)return; // not signed in yet, local cache is fine
+function isTombstonedRecord(p, deleted){
+  return !!(p&&(deleted.has(p.id)||(p.driveId&&deleted.has(p.driveId))));
+}
+
+function recordKey(p){
+  return (p&&(p.driveId||p.id))||null;
+}
+
+function dedupeByDriveId(list){
+  const seenIds=new Set();
+  const seenDrive=new Set();
+  const out=[];
+  (list||[]).forEach(p=>{
+    if(!p)return;
+    if(p.id&&seenIds.has(p.id))return;
+    if(p.driveId&&seenDrive.has(p.driveId))return;
+    if(p.id)seenIds.add(p.id);
+    if(p.driveId)seenDrive.add(p.driveId);
+    out.push(p);
+  });
+  return out;
+}
+
+function mergePhotoRecord(local, remote){
+  if(!remote)return Object.assign({},local);
+  if(!local)return Object.assign({},remote);
+  const merged=Object.assign({},remote,local);
+  // Empty local fields must not wipe curated values already saved on Drive.
+  merged.category=local.category||remote.category||null;
+  merged.desc=local.desc||remote.desc||null;
+  merged.hash=local.hash||remote.hash||null;
+  merged.thumb=local.thumb||remote.thumb||null;
+  merged.market=(local.market&&local.market!=='Unknown')?local.market:(remote.market||local.market||null);
+  merged.locationHint=local.locationHint||remote.locationHint||null;
+  merged.geotagged=!!(local.geotagged||remote.geotagged);
+  merged.acceptedAt=local.acceptedAt||remote.acceptedAt||null;
+  merged.pinnedAt=local.pinnedAt||remote.pinnedAt||null;
+  merged.used=!!local.used;
+  if(local.lat==null&&remote.lat!=null)merged.lat=remote.lat;
+  if(local.lng==null&&remote.lng!=null)merged.lng=remote.lng;
+  return merged;
+}
+
+function mergeReviewRecord(local, remote){
+  if(!remote)return Object.assign({},local);
+  if(!local)return Object.assign({},remote);
+  const merged=Object.assign({},remote,local);
+  merged.brand=local.brand||remote.brand;
+  merged.desc=local.desc||remote.desc||null;
+  merged.hash=local.hash||remote.hash||null;
+  merged.thumb=local.thumb||remote.thumb||null;
+  merged.locationHint=local.locationHint||remote.locationHint||null;
+  merged.coords=local.coords||remote.coords||null;
+  merged.market=local.market||remote.market||null;
+  merged.nearDuplicateOf=local.nearDuplicateOf||remote.nearDuplicateOf||null;
+  merged.nearDuplicateName=local.nearDuplicateName||remote.nearDuplicateName||null;
+  merged.submittedBy=local.submittedBy||remote.submittedBy||null;
+  merged.submittedAt=local.submittedAt||remote.submittedAt||null;
+  return merged;
+}
+
+// Admin saves read the shared file first so a stale tab cannot drop newer
+// categories, photos, or tombstones written by another session.
+function mergeAdminPayload(local, remote){
+  if(!remote||typeof remote!=='object')return local;
+  const deleted=new Set([...(remote.deletedIds||[]),...(local.deletedIds||[])]);
+  const copy=p=>Object.assign({},p);
+  const remotePhotos=(remote.photos||[]).filter(p=>!isTombstonedRecord(p,deleted)).map(copy);
+  const localPhotos=(local.photos||[]).filter(p=>!isTombstonedRecord(p,deleted)).map(copy);
+  const remoteByKey=new Map();
+  remotePhotos.forEach(p=>{
+    if(p.id)remoteByKey.set('id:'+p.id,p);
+    if(p.driveId)remoteByKey.set('drive:'+p.driveId,p);
+  });
+  const usedRemote=new Set();
+  const mergedPhotos=[];
+  localPhotos.forEach(lp=>{
+    const rp=(lp.id&&remoteByKey.get('id:'+lp.id))||(lp.driveId&&remoteByKey.get('drive:'+lp.driveId))||null;
+    if(rp){
+      usedRemote.add(rp);
+      mergedPhotos.push(mergePhotoRecord(lp,rp));
+    }else{
+      mergedPhotos.push(lp);
+    }
+  });
+  remotePhotos.forEach(rp=>{
+    if(!usedRemote.has(rp))mergedPhotos.push(rp);
+  });
+  const pinnedIds=new Set(mergedPhotos.map(p=>p.id));
+  const pinnedDrive=new Set(mergedPhotos.map(p=>p.driveId).filter(Boolean));
+  const keepQueue=p=>p&&!isTombstonedRecord(p,deleted)&&!pinnedIds.has(p.id)&&!(p.driveId&&pinnedDrive.has(p.driveId));
+  const mergeQueue=(localList, remoteList, merger)=>{
+    const remoteItems=(remoteList||[]).filter(keepQueue).map(copy);
+    const localItems=(localList||[]).filter(keepQueue).map(copy);
+    const remoteMap=new Map();
+    remoteItems.forEach(p=>{
+      if(p.id)remoteMap.set('id:'+p.id,p);
+      if(p.driveId)remoteMap.set('drive:'+p.driveId,p);
+    });
+    const used=new Set();
+    const out=[];
+    localItems.forEach(lp=>{
+      const rp=(lp.id&&remoteMap.get('id:'+lp.id))||(lp.driveId&&remoteMap.get('drive:'+lp.driveId))||null;
+      if(rp){used.add(rp);out.push(merger(lp,rp));}
+      else out.push(lp);
+    });
+    remoteItems.forEach(rp=>{if(!used.has(rp))out.push(rp);});
+    return dedupeByDriveId(out);
+  };
+  return Object.assign({},remote,{
+    photos:dedupeByDriveId(mergedPhotos),
+    pending:mergeQueue(local.pending, remote.pending, mergeReviewRecord),
+    techReview:mergeQueue(local.techReview, remote.techReview, mergeReviewRecord),
+    deletedIds:Array.from(deleted)
+  });
+}
+
+function applyMergedState(state){
+  if(!state)return;
+  photos=state.photos||[];
+  pending=state.pending||[];
+  techReview=dedupeByDriveId(state.techReview||[]);
+  (state.deletedIds||[]).forEach(id=>deletedIds.add(id));
+}
+
+async function fetchDriveModifiedTime(){
+  if(!driveDataFileId||!oauthToken)return null;
+  try{
+    const resp=await fetch(`https://www.googleapis.com/drive/v3/files/${driveDataFileId}?fields=modifiedTime&supportsAllDrives=true`,{
+      headers:{Authorization:`Bearer ${oauthToken}`}
+    });
+    if(!resp.ok)return false;
+    const data=await resp.json();
+    return data.modifiedTime||null;
+  }catch(e){
+    console.error('Drive metadata read failed:',e);
+    return false;
+  }
+}
+
+async function writeDriveDataFile(blob, folderId){
+  if(driveDataFileId){
+    const resp=await fetch(`https://www.googleapis.com/upload/drive/v3/files/${driveDataFileId}?uploadType=media&fields=id,modifiedTime&supportsAllDrives=true`,{
+      method:'PATCH',
+      headers:{Authorization:`Bearer ${oauthToken}`,'Content-Type':'application/json'},
+      body:blob
+    });
+    if(!resp.ok){
+      const err=await resp.json().catch(()=>({}));
+      throw new Error('Drive save failed ('+resp.status+')'+(err.error&&err.error.message?': '+err.error.message:''));
+    }
+    const saved=await resp.json().catch(()=>({}));
+    if(saved.modifiedTime)lastDriveModifiedTime=saved.modifiedTime;
+    return saved;
+  }
+  const existing=await findDataFile(folderId);
+  if(existing){
+    driveDataFileId=existing;
+    localStorage.setItem(DATA_FILE_KEY,driveDataFileId);
+    return writeDriveDataFile(blob, folderId);
+  }
+  const form=new FormData();
+  form.append('metadata',new Blob([JSON.stringify({name:DRIVE_DATA_FILENAME,parents:[folderId]})],{type:'application/json'}));
+  form.append('file',blob);
+  const resp=await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,modifiedTime&supportsAllDrives=true',{
+    method:'POST',headers:{Authorization:`Bearer ${oauthToken}`},body:form
+  });
+  if(!resp.ok){
+    const err=await resp.json().catch(()=>({}));
+    throw new Error('Drive save failed ('+resp.status+')'+(err.error&&err.error.message?': '+err.error.message:''));
+  }
+  const created=await resp.json();
+  driveDataFileId=created.id;
+  if(created.modifiedTime)lastDriveModifiedTime=created.modifiedTime;
+  localStorage.setItem(DATA_FILE_KEY,driveDataFileId);
+  return created;
+}
+
+async function saveToDriveNow(){
+  if(!oauthToken)return true; // not signed in yet, local cache is fine
+  let ok=true;
   try{
     const folderId=await getOrCreateFolder();
     let state=getStateData();
@@ -928,53 +1155,56 @@ async function saveToDrive(){
       const remote=await fetchDriveState(folderId);
       if(remote===false){
         console.warn('Non-admin save skipped: shared map data could not be read.');
-        toast('Could not update the shared map. Click Sync and try again.');
-        return;
+        toast('Could not update the shared map. Click Sync and try again.',4200);
+        return false;
       }
       if(remote){
         const merged=mergeNonAdminPayload(state,remote);
         if(!merged){
           console.warn('Non-admin save skipped: shared map data was not usable.');
-          toast('Could not update the shared map. Click Sync and try again.');
-          return;
+          toast('Could not update the shared map. Click Sync and try again.',4200);
+          return false;
         }
         state=merged;
         (remote.deletedIds||[]).forEach(id=>deletedIds.add(id));
       }
+    }else if(driveDataFileId){
+      const remoteTime=await fetchDriveModifiedTime();
+      if(remoteTime===false){
+        toast('Could not check the shared map before saving. Click Sync and try again.',4200);
+        return false;
+      }
+      const needsMerge=!lastDriveModifiedTime||(remoteTime&&remoteTime!==lastDriveModifiedTime);
+      if(needsMerge){
+        const remote=await fetchDriveState(folderId);
+        if(remote===false){
+          toast('Could not read the shared map before saving. Click Sync and try again.',4200);
+          return false;
+        }
+        if(remote){
+          state=mergeAdminPayload(state,remote);
+          applyMergedState(state);
+          rebuildAllMarkersWithProximity();
+          renderPendingPanel();
+          updateReviewBadge();
+        }
+      }
     }
     const data=JSON.stringify(state);
     const blob=new Blob([data],{type:'application/json'});
-    if(driveDataFileId){
-      // Update existing file
-      await fetch(`https://www.googleapis.com/upload/drive/v3/files/${driveDataFileId}?uploadType=media`,{
-        method:'PATCH',
-        headers:{Authorization:`Bearer ${oauthToken}`,'Content-Type':'application/json'},
-        body:blob
-      });
-    }else{
-      // Find or create the data file
-      const existing=await findDataFile(folderId);
-      if(existing){
-        driveDataFileId=existing;
-        localStorage.setItem(DATA_FILE_KEY,driveDataFileId);
-        await fetch(`https://www.googleapis.com/upload/drive/v3/files/${driveDataFileId}?uploadType=media`,{
-          method:'PATCH',
-          headers:{Authorization:`Bearer ${oauthToken}`,'Content-Type':'application/json'},
-          body:blob
-        });
-      }else{
-        const form=new FormData();
-        form.append('metadata',new Blob([JSON.stringify({name:DRIVE_DATA_FILENAME,parents:[folderId]})],{type:'application/json'}));
-        form.append('file',blob);
-        const resp=await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id&supportsAllDrives=true',{
-          method:'POST',headers:{Authorization:`Bearer ${oauthToken}`},body:form
-        });
-        const created=await resp.json();
-        driveDataFileId=created.id;
-        localStorage.setItem(DATA_FILE_KEY,driveDataFileId);
-      }
-    }
-  }catch(e){console.error('Drive save failed:',e);}
+    await writeDriveDataFile(blob, folderId);
+  }catch(e){
+    ok=false;
+    console.error('Drive save failed:',e);
+    toast('Drive save failed. Changes are still in this browser — click Sync and try again.',4500);
+  }
+  return ok;
+}
+
+let saveChain=Promise.resolve(true);
+function saveToDrive(){
+  saveChain=saveChain.then(()=>saveToDriveNow(),()=>saveToDriveNow());
+  return saveChain;
 }
 
 async function findDataFile(folderId){
@@ -995,15 +1225,23 @@ async function load(){
     const r=localStorage.getItem(STORAGE_KEY);
     const rp=localStorage.getItem(PENDING_KEY);
     const rr=localStorage.getItem('gbp_tech_review');
+    const rd=localStorage.getItem('gbp_deleted_ids');
+    if(rd){JSON.parse(rd).forEach(id=>deletedIds.add(id));}
     if(r){
-      photos=JSON.parse(r);
+      photos=JSON.parse(r).filter(p=>!deletedIds.has(p.id)&&!(p.driveId&&deletedIds.has(p.driveId)));
+      photos.forEach(p=>{
+        if((!p.market||p.market==='Unknown')&&p.lat&&p.lng){
+          const market=detectMarket(p.lat,p.lng);
+          if(market)p.market=market;
+        }
+      });
       // Register markers lookup table without touching the DOM yet —
       // rebuildAllMarkersWithProximity (called once after) handles visual pins
       photos.forEach(p=>{markers[p.id]=true;});
       rebuildAllMarkersWithProximity();
     }
     if(rp){pending=JSON.parse(rp);renderPendingPanel();}
-    if(rr){techReview=JSON.parse(rr);}
+    if(rr){techReview=dedupeByDriveId(JSON.parse(rr).filter(p=>!deletedIds.has(p.id)&&!(p.driveId&&deletedIds.has(p.driveId))));}
   }catch(e){}
   updateStats();checkNoPhotos();
   // Then load from Drive once signed in (called after auth)
@@ -1033,6 +1271,15 @@ async function loadFromDrive(backgroundSync=false){
     if(!resp.ok)return;
     const data=await resp.json();
     if(!data.photos)return;
+    try{
+      const meta=await fetch(`https://www.googleapis.com/drive/v3/files/${driveDataFileId}?fields=modifiedTime&supportsAllDrives=true`,{
+        headers:{Authorization:`Bearer ${oauthToken}`}
+      });
+      if(meta.ok){
+        const md=await meta.json();
+        if(md.modifiedTime)lastDriveModifiedTime=md.modifiedTime;
+      }
+    }catch(e){}
 
     // Tombstones first, so a stale local cache cannot resurrect a photo an admin removed.
     const driveDeletedIds = new Set(data.deletedIds||[]);
@@ -1074,12 +1321,15 @@ async function loadFromDrive(backgroundSync=false){
     );
 
     // Rebuild from merged set
-    const driveTechReview = (data.techReview||[]).filter(p=>
+    const driveTechReview = dedupeByDriveId((data.techReview||[]).filter(p=>
       !deletedIds.has(p.id)&&!deletedIds.has(p.driveId)&&
       !allPinnedIds.has(p.id)&&!allPinnedDriveIds.has(p.driveId)
-    );
+    ));
+    const driveReviewIds=new Set(driveTechReview.map(p=>p.id));
+    const driveReviewDriveIds=new Set(driveTechReview.map(p=>p.driveId).filter(Boolean));
     const localTechReviewOnly = techReview.filter(p =>
-      !driveTechReview.find(dp=>dp.id===p.id)&&
+      !driveReviewIds.has(p.id)&&
+      !(p.driveId&&driveReviewDriveIds.has(p.driveId))&&
       !deletedIds.has(p.id)&&!deletedIds.has(p.driveId)&&
       !allPinnedIds.has(p.id)&&!allPinnedDriveIds.has(p.driveId)
     );
@@ -1093,17 +1343,27 @@ async function loadFromDrive(backgroundSync=false){
       // A sales session must not let a stale cache cover the admin's category, description, or location.
       if(signedInEmail&&!isAdminUser())return dp;
       // Keep whichever version has category, desc, geotagged set — local wins on these
+      const market=(dp.market&&dp.market!=='Unknown')?dp.market:((local.market&&local.market!=='Unknown')?local.market:null);
       return Object.assign({},dp,{
-        category:local.category||dp.category||null,
-        desc:local.desc||dp.desc||null,
+        // Drive wins when it already has a category so a stale cache cannot clobber newer work.
+        category:dp.category||local.category||null,
+        desc:dp.desc||local.desc||null,
         geotagged:local.geotagged||dp.geotagged||false,
         used:dp.used, // Drive wins on used (marketer decision)
         hash:local.hash||dp.hash||null,
         pinnedAt:local.pinnedAt||dp.pinnedAt||null,
         acceptedAt:local.acceptedAt||dp.acceptedAt||null,
+        market:market||((dp.lat&&dp.lng)?detectMarket(dp.lat,dp.lng):null)||null,
+        locationHint:dp.locationHint||local.locationHint||null,
       });
     });
-    photos = [...mergedPhotos, ...localOnly];
+    photos = dedupeByDriveId([...mergedPhotos, ...localOnly]).map(p=>{
+      if((!p.market||p.market==='Unknown')&&p.lat&&p.lng){
+        const market=detectMarket(p.lat,p.lng);
+        if(market)p.market=market;
+      }
+      return p;
+    });
 
     // Content Planner link: photos marked posted in the planner get marked used here
     // Skip during background auto-sync to reduce Drive API calls — runs on manual Sync only
@@ -1126,8 +1386,8 @@ async function loadFromDrive(backgroundSync=false){
     } catch(e) {}
     }
 
-    pending = [...filteredDrivePending, ...localPendingOnly];
-    techReview = [...driveTechReview, ...localTechReviewOnly];
+    pending = dedupeByDriveId([...filteredDrivePending, ...localPendingOnly]);
+    techReview = dedupeByDriveId([...driveTechReview, ...localTechReviewOnly]);
     rebuildAllMarkersWithProximity();
 
     // If we had local-only items OR deletedIds filtered items out, push merged state back to Drive immediately
@@ -1144,9 +1404,10 @@ async function loadFromDrive(backgroundSync=false){
 
     // Update local cache
     try{
-      localStorage.setItem(STORAGE_KEY,JSON.stringify(photos));
-      localStorage.setItem(PENDING_KEY,JSON.stringify(pending));
-      localStorage.setItem('gbp_tech_review',JSON.stringify(techReview));
+      localStorage.setItem(STORAGE_KEY,JSON.stringify(stripThumbsForCache(photos)));
+      localStorage.setItem(PENDING_KEY,JSON.stringify(stripThumbsForCache(pending)));
+      localStorage.setItem('gbp_tech_review',JSON.stringify(stripThumbsForCache(techReview)));
+      localStorage.setItem('gbp_deleted_ids',JSON.stringify(Array.from(deletedIds)));
     }catch(e){}
     renderPendingPanel();updateStats();checkNoPhotos();updateReviewBadge();
     // Show banner for most recent tech review item if any arrived
@@ -1166,12 +1427,53 @@ async function loadFromDrive(backgroundSync=false){
 }
 
 function guessBrand(name){
-  const n=name.toLowerCase();
+  const n=String(name||'').toLowerCase();
+  if(n.startsWith('newage-')||n.startsWith('new-age-')||n.startsWith('newage_')||n.startsWith('new-age_'))return'newage';
+  if(n.startsWith('mosquito-')||n.startsWith('mosquito_'))return'mosquito';
+  if(n.startsWith('lawn-')||n.startsWith('lawn_'))return'lawn';
   if(n.includes('mosquito'))return'mosquito';
   if(n.includes('lawn'))return'lawn';
   if(n.includes('new-age')||n.includes('newage')||n.includes('lights')||n.includes('jellyfish')||n.includes('nag'))return'newage';
   // Fall back to active filter brand if set, otherwise mosquito
   return(activeBrand&&activeBrand!=='all')?activeBrand:'mosquito';
+}
+
+function photoLocationLabel(p){
+  if(!p)return 'Unknown location';
+  if(p.market&&p.market!=='Unknown')return p.market;
+  if(p.lat&&p.lng){
+    const market=detectMarket(parseFloat(p.lat),parseFloat(p.lng));
+    if(market)return market;
+  }
+  if(p.locationHint)return p.locationHint;
+  if(p.coords&&p.coords.lat&&p.coords.lng){
+    const market=detectMarket(parseFloat(p.coords.lat),parseFloat(p.coords.lng));
+    if(market)return market;
+    return parseFloat(p.coords.lat).toFixed(4)+', '+parseFloat(p.coords.lng).toFixed(4);
+  }
+  if(p.lat&&p.lng)return parseFloat(p.lat).toFixed(4)+', '+parseFloat(p.lng).toFixed(4);
+  return 'Unknown location';
+}
+
+function brandSelectOptions(selected){
+  const builtins=[['mosquito','Mosquito Squad'],['lawn','Lawn Squad'],['newage','New Age Lights']];
+  return builtins.map(([id,label])=>`<option value="${id}" ${selected===id?'selected':''}>${label}</option>`).join('')+
+    companies.map(co=>`<option value="${co.id}" ${selected===co.id?'selected':''}>${co.name}</option>`).join('');
+}
+
+function markReviewProcessed(item){
+  if(!item)return;
+  deletedIds.add(item.id);
+  techReview=techReview.filter(p=>p.id!==item.id&&!(item.driveId&&p.driveId===item.driveId));
+}
+
+function markReviewDenied(item){
+  if(!item)return;
+  deletedIds.add(item.id);
+  if(item.driveId)deletedIds.add(item.driveId);
+  const extras=techReview.filter(p=>p.id!==item.id&&item.driveId&&p.driveId===item.driveId);
+  extras.forEach(p=>deletedIds.add(p.id));
+  techReview=techReview.filter(p=>p.id!==item.id&&!(item.driveId&&p.driveId===item.driveId));
 }
 
 const brandColors={mosquito:'#185FA5',lawn:'#3B6D11',newage:'#854F0B'};
@@ -3108,62 +3410,89 @@ function dismissLatestBanner(){
   clearTimeout(window._bannerTimer);
 }
 
+function knownDriveFileIds(){
+  return new Set([
+    ...techReview.map(p=>p.driveId),
+    ...photos.map(p=>p.driveId),
+    ...pending.map(p=>p.driveId)
+  ].filter(Boolean));
+}
+
 // Scan Pending Review folder for files not yet in techReview
 async function scanPendingReviewFolder(){
   if(!oauthToken)return;
-  try{
-    const folderId=await getOrCreatePendingReviewFolder();
-    const resp=await fetch(
-      `https://www.googleapis.com/drive/v3/files?q='${folderId}' in parents and trashed=false and mimeType contains 'image/'&fields=files(id,name,mimeType,createdTime)&supportsAllDrives=true&includeItemsFromAllDrives=true`,
-      {headers:{Authorization:`Bearer ${oauthToken}`}}
-    );
-    const data=await resp.json();
-    const driveFiles=data.files||[];
-    const knownDriveIds=new Set([
-      ...techReview.map(p=>p.driveId),
-      ...photos.map(p=>p.driveId),
-      ...pending.map(p=>p.driveId)
-    ].filter(Boolean));
-    // Find files in the folder that have no review record
-    const orphans=driveFiles.filter(f=>!knownDriveIds.has(f.id)&&!deletedIds.has(f.id));
-    if(!orphans.length)return;
-    // Fetch thumbnails for orphans and create review items
-    for(const f of orphans){
-      try{
-        const imgResp=await fetch(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`,{
-          headers:{Authorization:`Bearer ${oauthToken}`}
-        });
-        const blob=await imgResp.blob();
-        const file=new File([blob],f.name,{type:blob.type});
-        const isVideo=file.type.startsWith('video/');
-    const [thumb,hash,coords]=await Promise.all([
-      getThumb(file),
-      isVideo?Promise.resolve(null):perceptualHash(file),
-      isVideo?Promise.resolve(null):extractEXIF(file)
-    ]);
-        // Don't add if it's a duplicate of something we already have
-        const dup=findDuplicate(hash);
-        if(dup)continue;
-        const id=Date.now()+Math.random().toString(36).slice(2);
-        let market=null;
-        if(coords)market=detectMarket(coords.lat,coords.lng);
-        techReview.push({
-          id,name:f.name,brand:(activeBrand&&activeBrand!=='all')?activeBrand:'mosquito',thumb,hash,
-          desc:null,driveId:f.id,locationHint:null,
-          coords:coords||null,market:market||null,
-          submittedBy:'Unknown (recovered)',
-          submittedAt:f.createdTime||new Date().toISOString()
-        });
-      }catch(e){console.error('Failed to recover:',f.name,e);}
+  if(pendingReviewScanPromise)return pendingReviewScanPromise;
+  pendingReviewScanPromise=(async()=>{
+    try{
+      const folderId=await getOrCreatePendingReviewFolder();
+      const resp=await fetch(
+        `https://www.googleapis.com/drive/v3/files?q='${folderId}' in parents and trashed=false and mimeType contains 'image/'&fields=files(id,name,mimeType,createdTime)&supportsAllDrives=true&includeItemsFromAllDrives=true`,
+        {headers:{Authorization:`Bearer ${oauthToken}`}}
+      );
+      if(!resp.ok){
+        toast('Could not scan the Pending Review folder. Click Sync and try again.',4200);
+        return;
+      }
+      const data=await resp.json();
+      const driveFiles=data.files||[];
+      const knownDriveIds=knownDriveFileIds();
+      // Skip files already tracked or tombstoned. Do not hide files just because an 8x8 hash looks similar.
+      const orphans=driveFiles.filter(f=>!knownDriveIds.has(f.id)&&!deletedIds.has(f.id));
+      if(!orphans.length)return;
+      let recovered=0,failed=0,flagged=0;
+      for(const f of orphans){
+        if(knownDriveFileIds().has(f.id)||deletedIds.has(f.id))continue;
+        try{
+          const imgResp=await fetch(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`,{
+            headers:{Authorization:`Bearer ${oauthToken}`}
+          });
+          if(!imgResp.ok){failed++;continue;}
+          const blob=await imgResp.blob();
+          const file=new File([blob],f.name,{type:blob.type});
+          const isVideo=file.type.startsWith('video/');
+          const [thumb,hash,coords]=await Promise.all([
+            getThumb(file),
+            isVideo?Promise.resolve(null):perceptualHash(file),
+            isVideo?Promise.resolve(null):extractEXIF(file)
+          ]);
+          if(knownDriveFileIds().has(f.id)||deletedIds.has(f.id))continue;
+          const dup=hash?findDuplicate(hash):null;
+          const id=Date.now()+Math.random().toString(36).slice(2);
+          let market=null;
+          if(coords)market=detectMarket(coords.lat,coords.lng);
+          techReview.push({
+            id,name:f.name,brand:guessBrand(f.name),thumb,hash,
+            desc:null,driveId:f.id,locationHint:null,
+            coords:coords||null,market:market||null,
+            submittedBy:'Unknown (recovered)',
+            submittedAt:f.createdTime||new Date().toISOString(),
+            nearDuplicateOf:dup?dup.id:null,
+            nearDuplicateName:dup?(dup.name||dup.id):null
+          });
+          recovered++;
+          if(dup)flagged++;
+        }catch(e){failed++;console.error('Failed to recover:',f.name,e);}
+      }
+      techReview=dedupeByDriveId(techReview);
+      if(recovered>0){
+        save();
+        const saved=await saveToDrive();
+        updateReviewBadge();
+        renderReviewPanel();
+        let msg=`Recovered ${recovered} untracked photo${recovered>1?'s':''} from Pending Review folder.`;
+        if(flagged)msg+=` ${flagged} look similar to existing photos — please confirm before accepting.`;
+        if(!saved)msg+=' Drive save did not finish.';
+        toast(msg, flagged||!saved?4800:2800);
+      }else if(failed){
+        toast(`Could not recover ${failed} Pending Review photo${failed>1?'s':''}.`,4200);
+      }
+    }catch(e){
+      console.error('Scan failed:',e);
+      toast('Pending Review scan failed. Click Sync and try again.',4200);
     }
-    if(orphans.length>0){
-      save();
-      await saveToDrive();
-      updateReviewBadge();
-      renderReviewPanel();
-      toast(`Recovered ${orphans.length} untracked photo${orphans.length>1?'s':''} from Pending Review folder.`);
-    }
-  }catch(e){console.error('Scan failed:',e);}
+  })();
+  try{return await pendingReviewScanPromise;}
+  finally{pendingReviewScanPromise=null;}
 }
 
 // Sort existing Drive photos into market subfolders
@@ -3253,6 +3582,7 @@ function renderReviewPanel(){
   const bulkBar=document.getElementById('review-bulk-bar');
   const bulkBrand=document.getElementById('review-bulk-brand');
   if(!body)return;
+  techReview=dedupeByDriveId(techReview);
   if(!techReview.length){
     body.innerHTML=`<div id="review-empty"><i class="ti ti-check"></i>All caught up — no photos waiting for review.</div>`;
     if(countEl)countEl.textContent='';
@@ -3274,7 +3604,7 @@ function renderReviewPanel(){
   techReview.forEach(p=>{
     const color=brandColors[p.brand]||'#444';
     const label=brandLabels[p.brand]||p.brand;
-    const gpsText=p.coords?`${parseFloat(p.coords.lat).toFixed(5)}, ${parseFloat(p.coords.lng).toFixed(5)}`:'No GPS — will need manual placement';
+    const gpsText=p.coords?`${parseFloat(p.coords.lat).toFixed(5)}, ${parseFloat(p.coords.lng).toFixed(5)}`:'No GPS — enter an address or accept into the placement queue';
     const card=document.createElement('div');
     card.className='review-card';
     card.id=`review-card-${p.id}`;
@@ -3287,14 +3617,25 @@ function renderReviewPanel(){
       }
       <div class="review-card-body">
         <div class="review-card-name">${p.name}</div>
-        <span class="review-card-brand" style="background:${color}">${label}</span>
+        <span class="review-card-brand" id="review-brand-badge-${p.id}" style="background:${color}">${label}</span>
+        ${p.nearDuplicateName?`<div class="review-dup-warning">Possible duplicate of “${p.nearDuplicateName}”. Confirm this is a different photo before accepting.</div>`:''}
         ${p.locationHint?`<div class="review-card-location"><i class="ti ti-map-pin" style="font-size:12px"></i> ${p.locationHint}</div>`:''}
+        ${p.market?`<div class="review-card-location"><i class="ti ti-building-community" style="font-size:12px"></i> ${p.market}</div>`:''}
         ${p.desc?`<div class="review-card-desc">"${p.desc}"</div>`:''}
+        <div class="review-card-controls">
+          <label for="review-brand-${p.id}">Brand</label>
+          <select id="review-brand-${p.id}">${brandSelectOptions(p.brand)}</select>
+          <label for="review-addr-${p.id}">Location / address</label>
+          <div class="manual-addr-wrap">
+            <input class="manual-addr" type="text" id="review-addr-${p.id}" placeholder="Enter address, city, or neighborhood..." autocomplete="off" value="${(p.locationHint||'').replace(/"/g,'&quot;')}">
+            <div class="suggestions" id="review-sug-${p.id}" style="display:none"></div>
+          </div>
+        </div>
         <div style="margin-bottom:8px;">
           <textarea id="review-note-${p.id}" placeholder="Add a note before accepting (optional)..." rows="2"
             style="width:100%;font-size:12px;padding:5px 7px;border-radius:6px;border:0.5px solid rgba(0,0,0,0.15);font-family:var(--font);resize:none;background:var(--bg-primary);color:var(--text-primary);"></textarea>
         </div>
-        <div class="review-card-gps">${gpsText}</div>
+        <div class="review-card-gps" id="review-gps-${p.id}">${gpsText}</div>
         <div style="font-size:11px;color:var(--text-tertiary);margin-bottom:10px;display:flex;gap:10px;">
           ${p.submittedBy?`<span><i class="ti ti-user" style="font-size:11px"></i> ${p.submittedBy}</span>`:''}
           ${p.submittedAt?`<span><i class="ti ti-calendar" style="font-size:11px"></i> ${new Date(p.submittedAt).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})}</span>`:''}
@@ -3305,14 +3646,75 @@ function renderReviewPanel(){
         </div>
       </div>`;
     body.appendChild(card);
+    const brandSel=document.getElementById(`review-brand-${p.id}`);
+    if(brandSel){
+      brandSel.addEventListener('change',()=>{
+        p.brand=brandSel.value;
+        const badge=document.getElementById(`review-brand-badge-${p.id}`);
+        if(badge){
+          badge.style.background=brandColors[p.brand]||'#444';
+          badge.textContent=brandLabels[p.brand]||p.brand;
+        }
+        save();
+      });
+    }
+    const input=document.getElementById(`review-addr-${p.id}`);
+    const sugBox=document.getElementById(`review-sug-${p.id}`);
+    if(input&&sugBox){
+      input.addEventListener('input',()=>{
+        p.locationHint=input.value.trim()||null;
+        clearTimeout(suggestTimers[p.id]);
+        const q=input.value.trim();
+        if(q.length<3){sugBox.style.display='none';return;}
+        suggestTimers[p.id]=setTimeout(async()=>{
+          try{
+            const r=await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(q)}&countrycodes=us`);
+            const d=await r.json();
+            if(!d.length){sugBox.style.display='none';return;}
+            sugBox.innerHTML='';
+            d.forEach(item=>{
+              const div=document.createElement('div');
+              div.className='suggestion-item';
+              div.textContent=item.display_name;
+              div.addEventListener('click',()=>{
+                input.value=item.display_name;
+                p.locationHint=item.display_name;
+                p.coords={lat:parseFloat(item.lat),lng:parseFloat(item.lon)};
+                p.market=detectMarket(p.coords.lat,p.coords.lng);
+                const gpsEl=document.getElementById(`review-gps-${p.id}`);
+                if(gpsEl)gpsEl.textContent=`${p.coords.lat.toFixed(5)}, ${p.coords.lng.toFixed(5)}`;
+                sugBox.style.display='none';
+                save();
+              });
+              sugBox.appendChild(div);
+            });
+            sugBox.style.display='block';
+          }catch(e){sugBox.style.display='none';}
+        },400);
+      });
+    }
   });
-  // Event delegation — avoids all onclick quote issues
-  body.onclick=function(e){
-    const qBtn=e.target.closest('.cat-quick-btn');
-    const sBtn=e.target.closest('.cat-skip-btn');
-    if(qBtn&&qBtn.dataset.id&&qBtn.dataset.cat)setCatFromPanel(qBtn.dataset.id,qBtn.dataset.cat);
-    if(sBtn&&sBtn.dataset.id)skipCatItem(sBtn.dataset.id);
-  };
+}
+
+async function applyReviewCardEdits(p){
+  const brandSel=document.getElementById(`review-brand-${p.id}`);
+  if(brandSel&&brandSel.value)p.brand=brandSel.value;
+  const addrEl=document.getElementById(`review-addr-${p.id}`);
+  const typed=addrEl?addrEl.value.trim():'';
+  if(typed)p.locationHint=typed;
+  const noteEl=document.getElementById(`review-note-${p.id}`);
+  if(noteEl&&noteEl.value.trim())p.desc=noteEl.value.trim();
+  if(!p.coords&&typed.length>2){
+    try{
+      const r=await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(typed)}&countrycodes=us`);
+      const d=await r.json();
+      if(d.length){
+        p.coords={lat:parseFloat(d[0].lat),lng:parseFloat(d[0].lon)};
+        p.locationHint=d[0].display_name||typed;
+      }
+    }catch(e){}
+  }
+  if(p.coords&&(!p.market||p.market==='Unknown'))p.market=detectMarket(p.coords.lat,p.coords.lng);
 }
 
 window.openLightboxUrl=function(src){
@@ -3326,11 +3728,10 @@ window.acceptReview=async function(id){
   if(!isAdminUser())return;
   const idx=techReview.findIndex(p=>p.id===id);if(idx===-1)return;
   const p=techReview[idx];
-  // Capture note if typed
-  const noteEl=document.getElementById(`review-note-${id}`);
-  if(noteEl&&noteEl.value.trim())p.desc=noteEl.value.trim();
   const btn=document.querySelector(`#review-card-${id} .btn-review-accept`);
   if(btn){btn.disabled=true;btn.textContent='Accepting...';}
+  await applyReviewCardEdits(p);
+  let moveError=null;
   // Move file from Pending Review folder to correct market folder in Drive
   if(p.driveId&&oauthToken){
     try{
@@ -3339,33 +3740,50 @@ window.acceptReview=async function(id){
         try{targetFolderId=await getOrCreateSubFolder(p.brand,p.market);}catch(e){}
       }else if(p.coords){
         const market=detectMarket(p.coords.lat,p.coords.lng);
-        if(market){try{targetFolderId=await getOrCreateSubFolder(p.brand,market);}catch(e){}}
+        if(market){p.market=market;try{targetFolderId=await getOrCreateSubFolder(p.brand,market);}catch(e){}}
       }
       const pendingFolderForMove=await getOrCreatePendingReviewFolder();
       await moveFileToDriveFolder(p.driveId,targetFolderId,pendingFolderForMove);
-    }catch(e){console.error('Move failed:',e);}
+    }catch(e){
+      moveError=e;
+      console.error('Move failed:',e);
+    }
+  }
+  if(p.driveId&&photos.some(ph=>ph.driveId===p.driveId)){
+    markReviewProcessed(p);
+    save();
+    renderReviewPanel();
+    updateReviewBadge();
+    toast('That photo is already on the map. Extra review copies were removed.');
+    return;
   }
   if(p.coords){
-    const photo={id:p.id,name:p.name,lat:p.coords.lat,lng:p.coords.lng,brand:p.brand,used:false,thumb:p.thumb,hash:p.hash||null,desc:p.desc||null,driveId:p.driveId||null,manual:false,market:p.market||'Unknown',acceptedAt:new Date().toISOString()};
+    const photo={id:p.id,name:p.name,lat:p.coords.lat,lng:p.coords.lng,brand:p.brand,used:false,thumb:p.thumb,hash:p.hash||null,desc:p.desc||null,driveId:p.driveId||null,manual:false,market:p.market||detectMarket(p.coords.lat,p.coords.lng)||'Unknown',locationHint:p.locationHint||null,acceptedAt:new Date().toISOString()};
     photos.push(photo);addMarker(photo);refreshMarker(photo);
   }else{
-    pending.push({id:p.id,name:p.name,brand:p.brand,thumb:p.thumb,hash:p.hash||null,desc:p.desc||null,driveId:p.driveId||null,locationHint:p.locationHint||null});
+    pending.push({id:p.id,name:p.name,brand:p.brand,thumb:p.thumb,hash:p.hash||null,desc:p.desc||null,driveId:p.driveId||null,locationHint:p.locationHint||null,market:p.market||null});
     renderPendingPanel();
   }
-  // Mark as processed so sync never restores it to the review queue
-  deletedIds.add(p.id);
-  techReview.splice(idx,1);
-  // Write to localStorage immediately
-  try{localStorage.setItem('gbp_tech_review',JSON.stringify(techReview));}catch(e){}
+  // Mark this card processed and drop any duplicate cards for the same Drive file.
+  // Do not tombstone the Drive file ID here — the photo is now pinned or pending.
+  markReviewProcessed(p);
+  try{localStorage.setItem('gbp_tech_review',JSON.stringify(stripThumbsForCache(techReview)));}catch(e){}
   save();
-  // Await Drive save before anything can sync back
-  if(oauthToken)await saveToDrive();
+  let saved=true;
+  if(oauthToken)saved=await saveToDrive();
   updateStats();updateReviewBadge();
-  const card=document.getElementById(`review-card-${id}`);
-  if(card){card.style.opacity='0';card.style.transition='opacity 0.3s';setTimeout(()=>{card.remove();if(!techReview.length)renderReviewPanel();},300);}
+  renderReviewPanel();
   const countEl=document.getElementById('review-count');
   if(countEl&&techReview.length)countEl.textContent=`(${techReview.length})`;
-  toast(`Photo accepted — ${p.coords?'pinned to map':'added to placement queue'}.`);
+  if(moveError&&!saved){
+    toast('Photo accepted on the map, but Drive could not move the file or save the map. Click Sync and try again.',5200);
+  }else if(moveError){
+    toast('Photo accepted on the map, but the Drive file could not be moved out of Pending Review. It may still be in that folder.',5200);
+  }else if(!saved){
+    toast('Photo accepted on the map, but saving to Drive failed. Click Sync and try again.',4800);
+  }else{
+    toast(`Photo accepted — ${p.coords?'pinned to map':'added to placement queue'}.`);
+  }
 };
 
 window.denyReview=async function(id){
@@ -3374,30 +3792,38 @@ window.denyReview=async function(id){
   const p=techReview[idx];
   const btn=document.querySelector(`#review-card-${id} .btn-review-deny`);
   if(btn){btn.disabled=true;btn.textContent='Deleting...';}
+  let renameError=null;
   // Rename file with DENIED prefix — works regardless of file ownership
   if(p.driveId&&oauthToken){
     try{
       const newName=p.name.startsWith('DENIED — ')?p.name:`DENIED — ${p.name}`;
-      await fetch(`https://www.googleapis.com/drive/v3/files/${p.driveId}?supportsAllDrives=true`,{
+      const resp=await fetch(`https://www.googleapis.com/drive/v3/files/${p.driveId}?supportsAllDrives=true`,{
         method:'PATCH',
         headers:{Authorization:`Bearer ${oauthToken}`,'Content-Type':'application/json'},
         body:JSON.stringify({name:newName})
       });
-    }catch(e){console.error('Rename failed:',e);}
+      if(!resp.ok)renameError=new Error('Rename failed: '+resp.status);
+    }catch(e){renameError=e;console.error('Rename failed:',e);}
   }
-  // Mark as deleted so sync never restores it
-  deletedIds.add(p.id);
-  if(p.driveId)deletedIds.add(p.driveId);
-  techReview.splice(idx,1);
-  try{localStorage.setItem('gbp_tech_review',JSON.stringify(techReview));}catch(e){}
+  // Track both the card ID and Drive file ID so the next scan cannot resurrect it
+  markReviewDenied(p);
+  try{localStorage.setItem('gbp_tech_review',JSON.stringify(stripThumbsForCache(techReview)));}catch(e){}
   save();
-  if(oauthToken)await saveToDrive();
+  let saved=true;
+  if(oauthToken)saved=await saveToDrive();
   updateReviewBadge();
-  const card=document.getElementById(`review-card-${id}`);
-  if(card){card.style.opacity='0';card.style.transition='opacity 0.3s';setTimeout(()=>{card.remove();if(!techReview.length)renderReviewPanel();},300);}
+  renderReviewPanel();
   const countEl=document.getElementById('review-count');
   if(countEl&&techReview.length)countEl.textContent=`(${techReview.length})`;
-  toast('Photo denied — marked in Drive.');
+  if(renameError&&!saved){
+    toast('Photo removed from Review, but Drive could not rename the file or save the map. It will stay hidden here.',5200);
+  }else if(renameError){
+    toast('Photo removed from Review, but Drive could not rename the file. It will stay hidden on the next scan.',5000);
+  }else if(!saved){
+    toast('Photo denied, but saving to Drive failed. Click Sync and try again.',4500);
+  }else{
+    toast('Photo denied — marked in Drive.');
+  }
 };
 
 // Write GPS coordinates into JPEG EXIF data
@@ -4042,10 +4468,63 @@ function openCatPanel(){
 
 function closeCatPanel(){
   document.getElementById('cat-panel').classList.remove('open');
-  // Final save and restart auto-sync
+  // Flush any batched category saves, then restart auto-sync
+  save();
+  clearTimeout(saveTimer);
   if(oauthToken)saveToDrive();
   startAutoSync();
 }
+
+function uncategorizedPhotos(){
+  return photos.filter(p=>!p.category);
+}
+
+function visibleUncategorizedPhotos(){
+  return uncategorizedPhotos().filter(p=>catBrandFilter==='all'||p.brand===catBrandFilter);
+}
+
+window.setCatBrandFilter=function(brand){
+  catBrandFilter=brand||'all';
+  document.querySelectorAll('#cat-brand-filters .filter-btn').forEach(btn=>{
+    btn.classList.toggle('active', btn.dataset.catBrand===catBrandFilter);
+  });
+  renderCatPanel();
+};
+
+window.toggleCatSelectAll=function(checked){
+  visibleUncategorizedPhotos().forEach(p=>{
+    if(checked)selectedCatIds.add(p.id);
+    else selectedCatIds.delete(p.id);
+  });
+  renderCatPanel();
+};
+
+window.toggleCatSelect=function(id, checked){
+  if(checked)selectedCatIds.add(id);
+  else selectedCatIds.delete(id);
+  const visible=visibleUncategorizedPhotos();
+  const allBox=document.getElementById('cat-select-all');
+  if(allBox)allBox.checked=visible.length>0&&visible.every(p=>selectedCatIds.has(p.id));
+};
+
+window.applyBulkCategory=function(){
+  if(!isAdminUser())return;
+  const sel=document.getElementById('cat-bulk-category');
+  const cat=sel?sel.value:'';
+  if(!VALID_CATEGORIES.includes(cat)){toast('Please select a category first.');return;}
+  const ids=visibleUncategorizedPhotos().filter(p=>selectedCatIds.has(p.id)).map(p=>p.id);
+  if(!ids.length){toast('Select one or more photos first.');return;}
+  ids.forEach(id=>{
+    const p=photos.find(x=>x.id===id);
+    if(p)p.category=cat;
+    selectedCatIds.delete(id);
+    skippedCatIds.delete(id);
+  });
+  save();
+  updateUncatBadge();
+  renderCatPanel();
+  toast(`Assigned ${ids.length} photo${ids.length===1?'':'s'} to ${cat}.`);
+};
 
 function renderCatPanel(){
   const body=document.getElementById('cat-panel-body');
@@ -4053,26 +4532,33 @@ function renderCatPanel(){
   const progressFill=document.getElementById('cat-progress-fill');
   if(!body)return;
 
-  const uncategorized=photos.filter(p=>!p.category);
+  const uncategorized=uncategorizedPhotos();
+  const visible=visibleUncategorizedPhotos();
   const total=photos.length;
   const done=total-uncategorized.length;
   const pct=total>0?Math.round(done/total*100):0;
 
-  if(countEl)countEl.textContent='('+uncategorized.length+' remaining)';
+  if(countEl)countEl.textContent='('+visible.length+' remaining'+(catBrandFilter!=='all'?' in filter':'')+')';
   if(progressFill)progressFill.style.width=pct+'%';
+  const allBox=document.getElementById('cat-select-all');
+  if(allBox)allBox.checked=visible.length>0&&visible.every(p=>selectedCatIds.has(p.id));
 
   if(!uncategorized.length){
     body.innerHTML='<div style="text-align:center;padding:48px 20px;color:var(--text-secondary);"><i class="ti ti-check" style="font-size:40px;color:var(--green);display:block;margin-bottom:12px"></i>All '+total+' photos categorized!</div>';
     return;
   }
+  if(!visible.length){
+    body.innerHTML='<div style="text-align:center;padding:48px 20px;color:var(--text-secondary);">No uncategorized photos for this brand.</div>';
+    return;
+  }
 
+  const active=visible.filter(p=>!skippedCatIds.has(p.id));
+  const skipped=visible.filter(p=>skippedCatIds.has(p.id));
   body.innerHTML='';
-  uncategorized.forEach(p=>{
-    const marketLabel=p.market?p.market:'Unknown location';
+  const renderCard=(p,isSkipped)=>{
     const card=document.createElement('div');
-    card.className='cat-item';
+    card.className='cat-item'+(isSkipped?' skipped':'');
     card.id='cat-item-'+p.id;
-    // Build card using DOM to avoid quote issues
     if(p.thumb){
       const img=document.createElement('img');
       img.src=p.thumb;img.alt=p.name;
@@ -4087,9 +4573,11 @@ function renderCatPanel(){
     }
     const body2=document.createElement('div');
     body2.className='cat-item-body';
+    const brandLabel=brandLabels[p.brand]||p.brand||'';
     body2.innerHTML=
-      '<div class="cat-item-name">'+p.name+'</div>'+
-      '<div class="cat-item-location"><i class="ti ti-map-pin" style="font-size:11px"></i> '+marketLabel+'</div>'+
+      '<label class="cat-item-select"><input type="checkbox" data-cat-select="'+p.id+'" '+(selectedCatIds.has(p.id)?'checked':'')+'> Select</label>'+
+      '<div class="cat-item-name">'+p.name+(brandLabel?' · '+brandLabel:'')+'</div>'+
+      '<div class="cat-item-location"><i class="ti ti-map-pin" style="font-size:11px"></i> '+photoLocationLabel(p)+'</div>'+
       (p.desc?'<div class="cat-item-desc">"'+p.desc+'"</div>':'')+
       '<div class="cat-btn-row">'+
         '<button class="cat-quick-btn" data-id="'+p.id+'" data-cat="truck">🚛 Truck</button>'+
@@ -4100,68 +4588,61 @@ function renderCatPanel(){
         '<button class="cat-quick-btn" data-id="'+p.id+'" data-cat="risk">⚠️ Risk Assessment</button>'+
         '<button class="cat-quick-btn" data-id="'+p.id+'" data-cat="treatment">🌿 Finished Treatment</button>'+
         '<button class="cat-quick-btn" data-id="'+p.id+'" data-cat="commercial">🏢 Commercial</button>'+
-        '<button class="cat-skip-btn" data-id="'+p.id+'">Skip</button>'+
+        '<button class="cat-skip-btn" data-id="'+p.id+'">'+(isSkipped?'Skipped':'Skip')+'</button>'+
       '</div>';
     card.appendChild(body2);
     body.appendChild(card);
-  });
-  // Event delegation — avoids all onclick quote issues
+  };
+  active.forEach(p=>renderCard(p,false));
+  if(skipped.length){
+    const label=document.createElement('div');
+    label.className='cat-skipped-label';
+    label.textContent='Skipped this session';
+    body.appendChild(label);
+    skipped.forEach(p=>renderCard(p,true));
+  }
   body.onclick=function(e){
     const qBtn=e.target.closest('.cat-quick-btn');
     const sBtn=e.target.closest('.cat-skip-btn');
     if(qBtn&&qBtn.dataset.id&&qBtn.dataset.cat)setCatFromPanel(qBtn.dataset.id,qBtn.dataset.cat);
     if(sBtn&&sBtn.dataset.id)skipCatItem(sBtn.dataset.id);
   };
+  body.onchange=function(e){
+    const box=e.target.closest('[data-cat-select]');
+    if(box)toggleCatSelect(box.dataset.catSelect, box.checked);
+  };
 }
 
 window.setCatFromPanel=function(id,cat){
   if(!isAdminUser())return;
+  if(!VALID_CATEGORIES.includes(cat))return;
   const p=photos.find(x=>x.id===id);
   if(!p)return;
   p.category=cat;
-  // Write to localStorage immediately
-  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(photos.map(ph=>({
-    id:ph.id,name:ph.name,lat:ph.lat,lng:ph.lng,brand:ph.brand,used:ph.used,
-    thumb:ph.thumb,hash:ph.hash||null,desc:ph.desc||null,manual:ph.manual||false,
-    driveId:ph.driveId||null,acceptedAt:ph.acceptedAt||null,pinnedAt:ph.pinnedAt||null,
-    geotagged:ph.geotagged||false,category:ph.category||null
-  }))));}catch(e){}
-  save();
-  // Save to Drive in background — don't await, don't block UI
-  if(oauthToken)saveToDrive();
-  // Animate card out
+  selectedCatIds.delete(id);
+  skippedCatIds.delete(id);
+  save(); // local cache immediately; Drive upload is debounced/batched
   const card=document.getElementById('cat-item-'+id);
   if(card){
     card.style.opacity='0';
     card.style.transform='translateX(20px)';
     card.style.transition='all 0.25s';
     setTimeout(()=>{
-      card.remove();
-      // Update count and progress
-      const remaining=photos.filter(p=>!p.category).length;
-      const total=photos.length;
-      const done=total-remaining;
-      const pct=total>0?Math.round(done/total*100):0;
-      const countEl=document.getElementById('cat-panel-count');
-      const progressFill=document.getElementById('cat-progress-fill');
-      if(countEl)countEl.textContent='('+remaining+' remaining)';
-      if(progressFill)progressFill.style.width=pct+'%';
-      if(remaining===0){
-        const body=document.getElementById('cat-panel-body');
-        if(body)body.innerHTML='<div style="text-align:center;padding:48px 20px;color:var(--text-secondary);"><i class="ti ti-check" style="font-size:40px;color:var(--green);display:block;margin-bottom:12px"></i>All '+total+' photos categorized!</div>';
-      }
       updateUncatBadge();
+      renderCatPanel();
     },250);
+  }else{
+    updateUncatBadge();
+    renderCatPanel();
   }
 };
 
 window.skipCatItem=function(id){
-  const card=document.getElementById('cat-item-'+id);
-  if(card){
-    card.style.opacity='0.3';
-    card.style.transition='opacity 0.2s';
-    setTimeout(()=>{card.style.opacity='1';},500);
-  }
+  skippedCatIds.add(id);
+  selectedCatIds.delete(id);
+  renderCatPanel();
+  const body=document.getElementById('cat-panel-body');
+  if(body)body.scrollTop=0;
 };
 
 // Haversine distance between two GPS points in meters
