@@ -804,6 +804,10 @@ let activeBrand='all',activeCategory='all',showUsed=false,panelOpen=true;
 let pickerApiLoaded=false,oauthToken=null,driveFolderId=null,driveDataFileId=null,pendingReviewFolderId=null,deniedFolderId=null,saveTimer=null;
 let techReview=[];
 let deletedIds=new Set();
+// Drive file IDs accepted out of Pending Review. Kept separate from deletedIds so
+// a reused review-card id cannot hide the live pending/map record, and so a scan
+// cannot re-import a file that is still sitting in the Pending Review folder.
+let processedDriveIds=new Set();
 let lastDriveModifiedTime=null;
 let pendingReviewScanPromise=null;
 let catBrandFilter='all';
@@ -873,7 +877,8 @@ function getStateData(){
     photos: photos.map(p=>({id:p.id,name:p.name,lat:p.lat,lng:p.lng,brand:p.brand,used:p.used,thumb:p.thumb,hash:p.hash||null,desc:p.desc||null,manual:p.manual||false,driveId:p.driveId||null,acceptedAt:p.acceptedAt||null,pinnedAt:p.pinnedAt||null,geotagged:p.geotagged||false,category:p.category||null,market:p.market||null,locationHint:p.locationHint||null})),
     pending: pending.map(p=>({id:p.id,name:p.name,brand:p.brand,thumb:p.thumb,driveId:p.driveId||null,hash:p.hash||null,desc:p.desc||null,locationHint:p.locationHint||null,market:p.market||null})),
     techReview: techReview.map(p=>({id:p.id,name:p.name,brand:p.brand,thumb:p.thumb,hash:p.hash||null,desc:p.desc||null,driveId:p.driveId||null,locationHint:p.locationHint||null,coords:p.coords||null,market:p.market||null,submittedBy:p.submittedBy||null,submittedAt:p.submittedAt||null,nearDuplicateOf:p.nearDuplicateOf||null,nearDuplicateName:p.nearDuplicateName||null})),
-    deletedIds: Array.from(deletedIds)
+    deletedIds: Array.from(deletedIds),
+    processedDriveIds: Array.from(collectProcessedDriveIds(processedDriveIds, deletedIds, photos, pending))
   };
 }
 
@@ -895,6 +900,7 @@ function save(){
     localStorage.setItem(PENDING_KEY,JSON.stringify(stripThumbsForCache(d.pending)));
     localStorage.setItem('gbp_tech_review',JSON.stringify(stripThumbsForCache(d.techReview)));
     localStorage.setItem('gbp_deleted_ids',JSON.stringify(d.deletedIds));
+    localStorage.setItem('gbp_processed_drive_ids',JSON.stringify(d.processedDriveIds));
   }catch(e){
     // If still too large, just skip local cache — Drive is source of truth
     console.warn('localStorage save failed (quota?):',e);
@@ -934,6 +940,7 @@ function mergeNonAdminPayload(local, remote){
   if(!remote||typeof remote!=='object'||!Array.isArray(remote.photos))return null;
   const deletedIdsOut=Array.isArray(remote.deletedIds)?remote.deletedIds.slice():[];
   const deleted=new Set(deletedIdsOut);
+  const processedOut=collectProcessedDriveIds(remote.processedDriveIds, deleted, remote.photos, remote.pending);
   const isDeleted=p=>!!(p&&(deleted.has(p.id)||(p.driveId&&deleted.has(p.driveId))));
   const copy=p=>Object.assign({},p);
   const remotePhotos=(remote.photos||[]).map(copy);
@@ -963,12 +970,103 @@ function mergeNonAdminPayload(local, remote){
     photos:remotePhotos.concat(additions),
     pending:remotePending.filter(p=>!pinnedAway(p)).map(copy).concat(localPendingAdd),
     techReview:remoteReview.filter(p=>!pinnedAway(p)).map(copy).concat(localReviewAdd),
-    deletedIds:deletedIdsOut
+    deletedIds:deletedIdsOut,
+    processedDriveIds:Array.from(processedOut)
   });
 }
 
 function isTombstonedRecord(p, deleted){
   return !!(p&&(deleted.has(p.id)||(p.driveId&&deleted.has(p.driveId))));
+}
+
+// Photos and pending items reuse the review-card id after Accept. Accept records
+// that card id in deletedIds so the review card cannot return, but it does not
+// record the Drive file id. Deny and Remove record both. An id-only hit on a
+// live inventory record with a Drive file is therefore an accepted photo, not a deletion.
+function isInventoryTombstoned(p, deleted){
+  if(!p)return true;
+  if(p.driveId&&deleted.has(p.driveId))return true;
+  if(p.id&&deleted.has(p.id)&&!p.driveId)return true;
+  return false;
+}
+
+function inferAcceptedDriveIds(photoList, pendingList, deleted){
+  const out=new Set();
+  const deletedSet=deleted instanceof Set?deleted:new Set(deleted||[]);
+  [...(photoList||[]),...(pendingList||[])].forEach(p=>{
+    // Already-affected saves tombstoned the reused review-card id while leaving the
+    // accepted pending/map record in place. Recover that Drive file id so scans skip it.
+    if(p&&p.driveId&&p.id&&deletedSet.has(p.id)&&!deletedSet.has(p.driveId))out.add(p.driveId);
+  });
+  return out;
+}
+
+function collectProcessedDriveIds(existing, deleted, photoList, pendingList){
+  const out=new Set();
+  const deletedSet=deleted instanceof Set?deleted:new Set(deleted||[]);
+  (existing||[]).forEach(id=>{if(id&&!deletedSet.has(id))out.add(id);});
+  inferAcceptedDriveIds(photoList, pendingList, deletedSet).forEach(id=>out.add(id));
+  return out;
+}
+
+function inventoryDriveIdSet(photoList, pendingList){
+  return new Set([...(photoList||[]),...(pendingList||[])].map(p=>p&&p.driveId).filter(Boolean));
+}
+
+function filterInventoryList(list, deleted){
+  return (list||[]).filter(p=>p&&!isInventoryTombstoned(p, deleted));
+}
+
+function filterReviewList(list, deleted, processed, inventoryDriveIds){
+  const processedSet=processed instanceof Set?processed:new Set(processed||[]);
+  const inventory=inventoryDriveIds instanceof Set?inventoryDriveIds:new Set(inventoryDriveIds||[]);
+  return (list||[]).filter(p=>{
+    if(!p||isTombstonedRecord(p, deleted))return false;
+    if(p.driveId&&(processedSet.has(p.driveId)||inventory.has(p.driveId)||deleted.has(p.driveId)))return false;
+    return true;
+  });
+}
+
+function pendingReviewScanAction(fileId, knownDriveIds, deleted, processed){
+  if(!fileId)return 'skip';
+  if(deleted&&deleted.has(fileId))return 'skip';
+  if(knownDriveIds&&knownDriveIds.has(fileId))return 'skip';
+  if(processed&&processed.has(fileId))return 'restore-pending';
+  return 'recover-review';
+}
+
+function restoreAcceptedPending(pendingList, reviewList, processed, deleted, photoList){
+  const pendingOut=(pendingList||[]).slice();
+  const reviewOut=[];
+  const pendingDrive=new Set(pendingOut.map(p=>p&&p.driveId).filter(Boolean));
+  const photoDrive=new Set((photoList||[]).map(p=>p&&p.driveId).filter(Boolean));
+  const processedSet=processed instanceof Set?processed:new Set(processed||[]);
+  const deletedSet=deleted instanceof Set?deleted:new Set(deleted||[]);
+  (reviewList||[]).forEach(item=>{
+    if(!item)return;
+    const driveId=item.driveId;
+    if(driveId&&processedSet.has(driveId)&&!deletedSet.has(driveId)&&!photoDrive.has(driveId)){
+      if(!pendingDrive.has(driveId)){
+        pendingOut.push({
+          id:item.id,name:item.name,brand:item.brand,thumb:item.thumb||null,
+          driveId,hash:item.hash||null,desc:item.desc||null,
+          locationHint:item.locationHint||null,market:item.market||null
+        });
+        pendingDrive.add(driveId);
+      }
+      return;
+    }
+    reviewOut.push(item);
+  });
+  processedSet.forEach(driveId=>{
+    if(!driveId||deletedSet.has(driveId)||photoDrive.has(driveId)||pendingDrive.has(driveId))return;
+    pendingOut.push({
+      id:'accepted-'+driveId,name:'Accepted photo',brand:'mosquito',thumb:null,
+      driveId,hash:null,desc:null,locationHint:null,market:null
+    });
+    pendingDrive.add(driveId);
+  });
+  return {pending:dedupeByDriveId(pendingOut), techReview:dedupeByDriveId(reviewOut)};
 }
 
 function recordKey(p){
@@ -1033,9 +1131,15 @@ function mergeReviewRecord(local, remote){
 function mergeAdminPayload(local, remote){
   if(!remote||typeof remote!=='object')return local;
   const deleted=new Set([...(remote.deletedIds||[]),...(local.deletedIds||[])]);
+  const processed=collectProcessedDriveIds(
+    [...(remote.processedDriveIds||[]),...(local.processedDriveIds||[])],
+    deleted,
+    [...(remote.photos||[]),...(local.photos||[])],
+    [...(remote.pending||[]),...(local.pending||[])]
+  );
   const copy=p=>Object.assign({},p);
-  const remotePhotos=(remote.photos||[]).filter(p=>!isTombstonedRecord(p,deleted)).map(copy);
-  const localPhotos=(local.photos||[]).filter(p=>!isTombstonedRecord(p,deleted)).map(copy);
+  const remotePhotos=(remote.photos||[]).filter(p=>!isInventoryTombstoned(p,deleted)).map(copy);
+  const localPhotos=(local.photos||[]).filter(p=>!isInventoryTombstoned(p,deleted)).map(copy);
   const remoteByKey=new Map();
   remotePhotos.forEach(p=>{
     if(p.id)remoteByKey.set('id:'+p.id,p);
@@ -1057,8 +1161,8 @@ function mergeAdminPayload(local, remote){
   });
   const pinnedIds=new Set(mergedPhotos.map(p=>p.id));
   const pinnedDrive=new Set(mergedPhotos.map(p=>p.driveId).filter(Boolean));
-  const keepQueue=p=>p&&!isTombstonedRecord(p,deleted)&&!pinnedIds.has(p.id)&&!(p.driveId&&pinnedDrive.has(p.driveId));
-  const mergeQueue=(localList, remoteList, merger)=>{
+  const keepPending=p=>p&&!isInventoryTombstoned(p,deleted)&&!pinnedIds.has(p.id)&&!(p.driveId&&pinnedDrive.has(p.driveId));
+  const mergeQueue=(localList, remoteList, merger, keepQueue)=>{
     const remoteItems=(remoteList||[]).filter(keepQueue).map(copy);
     const localItems=(localList||[]).filter(keepQueue).map(copy);
     const remoteMap=new Map();
@@ -1076,11 +1180,20 @@ function mergeAdminPayload(local, remote){
     remoteItems.forEach(rp=>{if(!used.has(rp))out.push(rp);});
     return dedupeByDriveId(out);
   };
+  const mergedPending=mergeQueue(local.pending, remote.pending, mergeReviewRecord, keepPending);
+  const pendingIds=new Set(mergedPending.map(p=>p.id));
+  const pendingDrive=new Set(mergedPending.map(p=>p.driveId).filter(Boolean));
+  const keepReview=p=>p&&!isTombstonedRecord(p,deleted)&&!pinnedIds.has(p.id)&&!(p.driveId&&pinnedDrive.has(p.driveId))&&!pendingIds.has(p.id)&&!(p.driveId&&pendingDrive.has(p.driveId))&&!(p.driveId&&processed.has(p.driveId));
+  const mergedReview=mergeQueue(local.techReview, remote.techReview, mergeReviewRecord, keepReview);
+  const restored=restoreAcceptedPending(mergedPending, mergedReview, processed, deleted, mergedPhotos);
+  const photosOut=dedupeByDriveId(mergedPhotos);
+  const processedOut=collectProcessedDriveIds(processed, deleted, photosOut, restored.pending);
   return Object.assign({},remote,{
-    photos:dedupeByDriveId(mergedPhotos),
-    pending:mergeQueue(local.pending, remote.pending, mergeReviewRecord),
-    techReview:mergeQueue(local.techReview, remote.techReview, mergeReviewRecord),
-    deletedIds:Array.from(deleted)
+    photos:photosOut,
+    pending:restored.pending,
+    techReview:restored.techReview,
+    deletedIds:Array.from(deleted),
+    processedDriveIds:Array.from(processedOut)
   });
 }
 
@@ -1090,6 +1203,7 @@ function applyMergedState(state){
   pending=state.pending||[];
   techReview=dedupeByDriveId(state.techReview||[]);
   (state.deletedIds||[]).forEach(id=>deletedIds.add(id));
+  processedDriveIds=collectProcessedDriveIds([...processedDriveIds, ...(state.processedDriveIds||[])], deletedIds, photos, pending);
 }
 
 async function fetchDriveModifiedTime(){
@@ -1226,9 +1340,11 @@ async function load(){
     const rp=localStorage.getItem(PENDING_KEY);
     const rr=localStorage.getItem('gbp_tech_review');
     const rd=localStorage.getItem('gbp_deleted_ids');
+    const rpd=localStorage.getItem('gbp_processed_drive_ids');
     if(rd){JSON.parse(rd).forEach(id=>deletedIds.add(id));}
+    if(rpd){JSON.parse(rpd).forEach(id=>processedDriveIds.add(id));}
     if(r){
-      photos=JSON.parse(r).filter(p=>!deletedIds.has(p.id)&&!(p.driveId&&deletedIds.has(p.driveId)));
+      photos=filterInventoryList(JSON.parse(r), deletedIds);
       photos.forEach(p=>{
         if((!p.market||p.market==='Unknown')&&p.lat&&p.lng){
           const market=detectMarket(p.lat,p.lng);
@@ -1240,8 +1356,14 @@ async function load(){
       photos.forEach(p=>{markers[p.id]=true;});
       rebuildAllMarkersWithProximity();
     }
-    if(rp){pending=JSON.parse(rp);renderPendingPanel();}
-    if(rr){techReview=dedupeByDriveId(JSON.parse(rr).filter(p=>!deletedIds.has(p.id)&&!(p.driveId&&deletedIds.has(p.driveId))));}
+    if(rp){pending=filterInventoryList(JSON.parse(rp), deletedIds);renderPendingPanel();}
+    processedDriveIds=collectProcessedDriveIds(processedDriveIds, deletedIds, photos, pending);
+    if(rr){
+      const cachedReview=JSON.parse(rr);
+      const restored=restoreAcceptedPending(pending, cachedReview, processedDriveIds, deletedIds, photos);
+      pending=restored.pending;
+      techReview=filterReviewList(restored.techReview, deletedIds, processedDriveIds, inventoryDriveIdSet(photos, pending));
+    }
   }catch(e){}
   updateStats();checkNoPhotos();
   // Then load from Drive once signed in (called after auth)
@@ -1284,11 +1406,12 @@ async function loadFromDrive(backgroundSync=false){
     // Tombstones first, so a stale local cache cannot resurrect a photo an admin removed.
     const driveDeletedIds = new Set(data.deletedIds||[]);
     driveDeletedIds.forEach(id=>deletedIds.add(id));
+    (data.processedDriveIds||[]).forEach(id=>processedDriveIds.add(id));
 
     // MERGE — never overwrite, always combine
     // Drive is the base. Any local photo not in Drive gets added. 
     // For photos in both, Drive version of 'used' wins (marketer's decisions are authoritative).
-    const drivePhotos = (data.photos||[]).filter(p=>!deletedIds.has(p.id)&&!deletedIds.has(p.driveId));
+    const drivePhotos = filterInventoryList(data.photos||[], deletedIds);
     const drivePending = data.pending || [];
     const driveIds = new Set(drivePhotos.map(p=>p.id));
     const driveDriveFileIds = new Set(drivePhotos.map(p=>p.driveId).filter(Boolean));
@@ -1296,7 +1419,7 @@ async function loadFromDrive(backgroundSync=false){
     // Local photos not in Drive (added since last sync) — keep them, unless an admin deleted them
     const localOnly = photos.filter(p =>
       !driveIds.has(p.id) && !driveDriveFileIds.has(p.driveId) &&
-      !deletedIds.has(p.id) && !deletedIds.has(p.driveId)
+      !isInventoryTombstoned(p, deletedIds)
     );
     // Don't restore pending items that have already been pinned (exist in photos or localOnly)
     const allPinnedIds = new Set([...drivePhotos,...localOnly].map(p=>p.id));
@@ -1305,32 +1428,29 @@ async function loadFromDrive(backgroundSync=false){
       !drivePending.find(dp=>dp.id===p.id) &&
       !allPinnedIds.has(p.id) &&
       !allPinnedDriveIds.has(p.driveId) &&
-      !deletedIds.has(p.id) &&
-      !deletedIds.has(p.driveId)
+      !isInventoryTombstoned(p, deletedIds)
     );
-    // Also filter Drive pending to exclude anything now pinned, in techReview, or explicitly deleted
-    const allTechReviewIds = new Set(techReview.map(p=>p.id));
-    const allTechReviewDriveIds = new Set(techReview.map(p=>p.driveId).filter(Boolean));
+    // Keep accepted pending photos even if a leftover review card still names the same Drive file.
+    // Review cards lose to photos/pending; they must not hide an accepted placement-queue item.
     const filteredDrivePending = drivePending.filter(p =>
       !allPinnedIds.has(p.id) &&
       !allPinnedDriveIds.has(p.driveId) &&
-      !allTechReviewIds.has(p.id) &&
-      !allTechReviewDriveIds.has(p.driveId) &&
-      !deletedIds.has(p.id) &&
-      !deletedIds.has(p.driveId)
+      !isInventoryTombstoned(p, deletedIds)
     );
 
+    const mergedPendingPreview=dedupeByDriveId([...filteredDrivePending, ...localPendingOnly]);
+    const inventoryDriveIds=inventoryDriveIdSet([...drivePhotos,...localOnly], mergedPendingPreview);
+    processedDriveIds=collectProcessedDriveIds(processedDriveIds, deletedIds, [...drivePhotos,...localOnly], mergedPendingPreview);
+
     // Rebuild from merged set
-    const driveTechReview = dedupeByDriveId((data.techReview||[]).filter(p=>
-      !deletedIds.has(p.id)&&!deletedIds.has(p.driveId)&&
+    const driveTechReview = dedupeByDriveId(filterReviewList(data.techReview||[], deletedIds, processedDriveIds, inventoryDriveIds).filter(p=>
       !allPinnedIds.has(p.id)&&!allPinnedDriveIds.has(p.driveId)
     ));
     const driveReviewIds=new Set(driveTechReview.map(p=>p.id));
     const driveReviewDriveIds=new Set(driveTechReview.map(p=>p.driveId).filter(Boolean));
-    const localTechReviewOnly = techReview.filter(p =>
+    const localTechReviewOnly = filterReviewList(techReview, deletedIds, processedDriveIds, inventoryDriveIds).filter(p =>
       !driveReviewIds.has(p.id)&&
       !(p.driveId&&driveReviewDriveIds.has(p.driveId))&&
-      !deletedIds.has(p.id)&&!deletedIds.has(p.driveId)&&
       !allPinnedIds.has(p.id)&&!allPinnedDriveIds.has(p.driveId)
     );
     Object.keys(locMarkers).forEach(k=>{map.removeLayer(locMarkers[k]);});
@@ -1388,12 +1508,18 @@ async function loadFromDrive(backgroundSync=false){
 
     pending = dedupeByDriveId([...filteredDrivePending, ...localPendingOnly]);
     techReview = dedupeByDriveId([...driveTechReview, ...localTechReviewOnly]);
+    const restoredAccepted=restoreAcceptedPending(pending, techReview, processedDriveIds, deletedIds, photos);
+    pending=restoredAccepted.pending;
+    techReview=filterReviewList(restoredAccepted.techReview, deletedIds, processedDriveIds, inventoryDriveIdSet(photos, pending));
+    processedDriveIds=collectProcessedDriveIds(processedDriveIds, deletedIds, photos, pending);
     rebuildAllMarkersWithProximity();
 
     // If we had local-only items OR deletedIds filtered items out, push merged state back to Drive immediately
     const driveHadDeletedItems = (data.pending||[]).length > filteredDrivePending.length ||
       (data.photos||[]).length > drivePhotos.length ||
-      (data.techReview||[]).length > driveTechReview.length;
+      (data.techReview||[]).length > driveTechReview.length ||
+      pending.length !== filteredDrivePending.length + localPendingOnly.length ||
+      !(data.processedDriveIds||[]).length && processedDriveIds.size>0;
     const hasLocalAdditions=localOnly.length>0||localPendingOnly.length>0||localTechReviewOnly.length>0;
     if(isAdminUser()){
       if(hasLocalAdditions||driveHadDeletedItems||plannerMarked>0)await saveToDrive();
@@ -1408,6 +1534,7 @@ async function loadFromDrive(backgroundSync=false){
       localStorage.setItem(PENDING_KEY,JSON.stringify(stripThumbsForCache(pending)));
       localStorage.setItem('gbp_tech_review',JSON.stringify(stripThumbsForCache(techReview)));
       localStorage.setItem('gbp_deleted_ids',JSON.stringify(Array.from(deletedIds)));
+      localStorage.setItem('gbp_processed_drive_ids',JSON.stringify(Array.from(processedDriveIds)));
     }catch(e){}
     renderPendingPanel();updateStats();checkNoPhotos();updateReviewBadge();
     // Show banner for most recent tech review item if any arrived
@@ -1464,13 +1591,19 @@ function brandSelectOptions(selected){
 function markReviewProcessed(item){
   if(!item)return;
   deletedIds.add(item.id);
+  if(item.driveId)processedDriveIds.add(item.driveId);
+  const extras=techReview.filter(p=>p.id!==item.id&&item.driveId&&p.driveId===item.driveId);
+  extras.forEach(p=>deletedIds.add(p.id));
   techReview=techReview.filter(p=>p.id!==item.id&&!(item.driveId&&p.driveId===item.driveId));
 }
 
 function markReviewDenied(item){
   if(!item)return;
   deletedIds.add(item.id);
-  if(item.driveId)deletedIds.add(item.driveId);
+  if(item.driveId){
+    deletedIds.add(item.driveId);
+    processedDriveIds.delete(item.driveId);
+  }
   const extras=techReview.filter(p=>p.id!==item.id&&item.driveId&&p.driveId===item.driveId);
   extras.forEach(p=>deletedIds.add(p.id));
   techReview=techReview.filter(p=>p.id!==item.id&&!(item.driveId&&p.driveId===item.driveId));
@@ -2009,7 +2142,7 @@ window.removePhoto=async function(id){
   const key=locKey(p);
   // Track as deleted so sync never restores it
   deletedIds.add(p.id);
-  if(p.driveId)deletedIds.add(p.driveId);
+  if(p.driveId){deletedIds.add(p.driveId);processedDriveIds.delete(p.driveId);}
   // Delete file from Drive
   if(p.driveId&&oauthToken){
     try{
@@ -2940,7 +3073,7 @@ window.deletePending=async function(id){
   if(!confirm('Remove this photo? It will be deleted from Drive too.'))return;
   // Track as deleted so sync never restores it
   deletedIds.add(p.id);
-  if(p.driveId)deletedIds.add(p.driveId);
+  if(p.driveId){deletedIds.add(p.driveId);processedDriveIds.delete(p.driveId);}
   // Delete file from Drive
   if(p.driveId&&oauthToken){
     try{
@@ -3436,12 +3569,23 @@ async function scanPendingReviewFolder(){
       const data=await resp.json();
       const driveFiles=data.files||[];
       const knownDriveIds=knownDriveFileIds();
+      processedDriveIds=collectProcessedDriveIds(processedDriveIds, deletedIds, photos, pending);
       // Skip files already tracked or tombstoned. Do not hide files just because an 8x8 hash looks similar.
-      const orphans=driveFiles.filter(f=>!knownDriveIds.has(f.id)&&!deletedIds.has(f.id));
+      const orphans=driveFiles.filter(f=>pendingReviewScanAction(f.id, knownDriveIds, deletedIds, processedDriveIds)!=='skip');
       if(!orphans.length)return;
-      let recovered=0,failed=0,flagged=0;
+      let recovered=0,failed=0,flagged=0,restored=0;
       for(const f of orphans){
-        if(knownDriveFileIds().has(f.id)||deletedIds.has(f.id))continue;
+        const action=pendingReviewScanAction(f.id, knownDriveFileIds(), deletedIds, processedDriveIds);
+        if(action==='skip')continue;
+        if(action==='restore-pending'){
+          pending.push({
+            id:'accepted-'+f.id,name:f.name,brand:guessBrand(f.name),thumb:null,
+            driveId:f.id,hash:null,desc:null,locationHint:null,market:null
+          });
+          pending=dedupeByDriveId(pending);
+          restored++;
+          continue;
+        }
         try{
           const imgResp=await fetch(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`,{
             headers:{Authorization:`Bearer ${oauthToken}`}
@@ -3455,7 +3599,7 @@ async function scanPendingReviewFolder(){
             isVideo?Promise.resolve(null):perceptualHash(file),
             isVideo?Promise.resolve(null):extractEXIF(file)
           ]);
-          if(knownDriveFileIds().has(f.id)||deletedIds.has(f.id))continue;
+          if(pendingReviewScanAction(f.id, knownDriveFileIds(), deletedIds, processedDriveIds)!=='recover-review')continue;
           const dup=hash?findDuplicate(hash):null;
           const id=Date.now()+Math.random().toString(36).slice(2);
           let market=null;
@@ -3474,12 +3618,17 @@ async function scanPendingReviewFolder(){
         }catch(e){failed++;console.error('Failed to recover:',f.name,e);}
       }
       techReview=dedupeByDriveId(techReview);
-      if(recovered>0){
+      pending=dedupeByDriveId(pending);
+      if(recovered>0||restored>0){
         save();
         const saved=await saveToDrive();
         updateReviewBadge();
         renderReviewPanel();
-        let msg=`Recovered ${recovered} untracked photo${recovered>1?'s':''} from Pending Review folder.`;
+        renderPendingPanel();
+        let msg=restored&&!recovered
+          ?`Restored ${restored} accepted photo${restored>1?'s':''} to Photos missing GPS.`
+          :`Recovered ${recovered} untracked photo${recovered>1?'s':''} from Pending Review folder.`;
+        if(restored&&recovered)msg+=` Restored ${restored} accepted photo${restored>1?'s':''} to Photos missing GPS.`;
         if(flagged)msg+=` ${flagged} look similar to existing photos — please confirm before accepting.`;
         if(!saved)msg+=' Drive save did not finish.';
         toast(msg, flagged||!saved?4800:2800);
@@ -4081,7 +4230,7 @@ window.keepPhoto=async function(keepId,removeId,pairId){
   }
   // Remove from map
   deletedIds.add(toRemove.id);
-  if(toRemove.driveId)deletedIds.add(toRemove.driveId);
+  if(toRemove.driveId){deletedIds.add(toRemove.driveId);processedDriveIds.delete(toRemove.driveId);}
   const idx=photos.findIndex(p=>p.id===removeId);
   if(idx!==-1){
     const key=locKey(photos[idx]);
